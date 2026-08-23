@@ -69,7 +69,7 @@ class BoardV2Controller {
       Lists all journeys that are arriving at the specified point on the specified server within the given time span.
       By default, a time span of 30 minutes is returned, starting at the current server time, unless otherwise specified.
       Results are sorted by realtime time information by default. A minimum time span of 5 minutes and a maximum time
-      span of 6 hours can be requested. The start time can be 1 day in the future and 90 days in the past.
+      span of 6 hours can be requested. The start time can be 1 day in the future and 14 days in the past.
       """,
     parameters = {
       @Parameter(name = "serverId", description = "The id of the server to get the board on"),
@@ -119,7 +119,7 @@ class BoardV2Controller {
       Lists all journeys that are departing from the specified point on the specified server within the given time span.
       By default, a time span of 30 minutes is returned, starting at the current server time, unless otherwise specified.
       Results are sorted by realtime time information by default. A minimum time span of 5 minutes and a maximum time
-      span of 6 hours can be requested. The start time can be 1 day in the future and 90 days in the past.
+      span of 6 hours can be requested. The start time can be 1 day in the future and 14 days in the past.
       """,
     parameters = {
       @Parameter(name = "serverId", description = "The id of the server to get the board on"),
