@@ -1,7 +1,7 @@
 name: simrail-tools-backend
 services:
   postgres:
-    image: docker.io/postgres:18-trixie
+    image: docker.io/postgres:19-trixie
     restart: unless-stopped
     shm_size: 128mb
     ports:
