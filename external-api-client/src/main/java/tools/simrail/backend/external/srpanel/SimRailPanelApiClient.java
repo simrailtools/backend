@@ -24,13 +24,15 @@
 
 package tools.simrail.backend.external.srpanel;
 
-import feign.Headers;
-import feign.Param;
-import feign.RequestLine;
 import java.util.List;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
-import tools.simrail.backend.external.feign.FeignJsonResponseTuple;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 import tools.simrail.backend.external.srpanel.model.SimRailPanelDispatchPost;
 import tools.simrail.backend.external.srpanel.model.SimRailPanelResponseWrapper;
 import tools.simrail.backend.external.srpanel.model.SimRailPanelServer;
@@ -38,13 +40,13 @@ import tools.simrail.backend.external.srpanel.model.SimRailPanelTrain;
 import tools.simrail.backend.external.srpanel.model.SimRailPanelTrainPosition;
 import tools.simrail.backend.external.srpanel.model.SimRailPanelUserInfo;
 
-@Headers("Accept: application/json")
+/**
+ * Client for the public SimRail panel api, which provides the live data of the official servers. The endpoints that
+ * accept an etag answer with {@code 304 Not Modified} and an empty body if the data did not change since the response
+ * that returned the given etag.
+ */
+@HttpExchange(accept = "application/json")
 public interface SimRailPanelApiClient {
-
-  static @NonNull SimRailPanelApiClient create() {
-    return FeignClientProvider.prepareJsonFeignInstance()
-      .target(SimRailPanelApiClient.class, "https://panel.simrail.eu:8084");
-  }
 
   /**
    * Lists all official SimRail servers (not depending on the state [offline or online]).
@@ -52,50 +54,47 @@ public interface SimRailPanelApiClient {
    * @return all official SimRail servers.
    */
   @NonNull
-  @RequestLine("GET /servers-open")
+  @GetExchange("/servers-open")
   SimRailPanelResponseWrapper<SimRailPanelServer> getServers();
 
   /**
    * Lists all trains that are currently active on the specified server.
    *
    * @param serverCode the code of the servers to retrieve the trains of.
-   * @param etag       optional etag to skip body transmission of content didn't change.
+   * @param etag       optional etag to skip body transmission if the content didn't change.
    * @return the trains that are currently active on the server with the given code.
    */
   @NonNull
-  @Headers("If-None-Match: {etag}")
-  @RequestLine("GET /trains-open?serverCode={serverCode}")
-  FeignJsonResponseTuple<SimRailPanelResponseWrapper<SimRailPanelTrain>> getTrains(
-    @Param("serverCode") String serverCode,
-    @Param("etag") String etag);
+  @GetExchange("/trains-open")
+  ResponseEntity<SimRailPanelResponseWrapper<SimRailPanelTrain>> getTrains(
+    @RequestParam("serverCode") @NonNull String serverCode,
+    @RequestHeader(name = "If-None-Match", required = false) @Nullable String etag);
 
   /**
    * Get the current positions of the trains that are active on the specified server.
    *
    * @param serverCode the code of the servers to retrieve the train positions of.
-   * @param etag       optional etag to skip body transmission of content didn't change.
+   * @param etag       optional etag to skip body transmission if the content didn't change.
    * @return the positions of the trains that are currently active on the server with the given code.
    */
   @NonNull
-  @Headers("If-None-Match: {etag}")
-  @RequestLine("GET /train-positions-open?serverCode={serverCode}")
-  FeignJsonResponseTuple<SimRailPanelResponseWrapper<SimRailPanelTrainPosition>> getTrainPositions(
-    @Param("serverCode") String serverCode,
-    @Param("etag") String etag);
+  @GetExchange("/train-positions-open")
+  ResponseEntity<SimRailPanelResponseWrapper<SimRailPanelTrainPosition>> getTrainPositions(
+    @RequestParam("serverCode") @NonNull String serverCode,
+    @RequestHeader(name = "If-None-Match", required = false) @Nullable String etag);
 
   /**
    * Lists the dispatch posts that are available on the specified server.
    *
    * @param serverCode the code of the server to retrieve the dispatch posts of.
-   * @param etag       optional etag to skip body transmission of content didn't change.
+   * @param etag       optional etag to skip body transmission if the content didn't change.
    * @return the dispatch posts that are available on the server with the given code.
    */
   @NonNull
-  @Headers("If-None-Match: {etag}")
-  @RequestLine("GET /stations-open?serverCode={serverCode}")
-  FeignJsonResponseTuple<SimRailPanelResponseWrapper<SimRailPanelDispatchPost>> getDispatchPosts(
-    @Param("serverCode") String serverCode,
-    @Param("etag") String etag);
+  @GetExchange("/stations-open")
+  ResponseEntity<SimRailPanelResponseWrapper<SimRailPanelDispatchPost>> getDispatchPosts(
+    @RequestParam("serverCode") @NonNull String serverCode,
+    @RequestHeader(name = "If-None-Match", required = false) @Nullable String etag);
 
   /**
    * Get the current SimRail information about one or more users.
@@ -104,6 +103,6 @@ public interface SimRailPanelApiClient {
    * @return the current SimRail state information of the requested users.
    */
   @NonNull
-  @RequestLine("GET /users-open/{userIds}?force=true")
-  SimRailPanelResponseWrapper<SimRailPanelUserInfo> getUserInfo(@Param("userIds") List<String> userIds);
+  @GetExchange("/users-open/{userIds}?force=true")
+  SimRailPanelResponseWrapper<SimRailPanelUserInfo> getUserInfo(@PathVariable("userIds") @NonNull List<String> userIds);
 }

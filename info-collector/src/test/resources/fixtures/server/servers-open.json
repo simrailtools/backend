@@ -1,0 +1,35 @@
+{
+  "result": true,
+  "data": [
+    {
+      "ServerCode": "de1",
+      "ServerName": "DE1 (Deutsch) [KEINE EVENTS]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fc4ddb8d1724f7a1ce319"
+    },
+    {
+      "ServerCode": "int3",
+      "ServerName": "INT3 (International, North America)",
+      "ServerRegion": "North_America",
+      "IsActive": true,
+      "id": "638ff21fd089346098624eb9"
+    },
+    {
+      "ServerCode": "pl1",
+      "ServerName": "PL1 (Polski) [Dla zaawansowanych]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638f46eb9f9ccb2211eb5d91"
+    },
+    {
+      "ServerCode": "xbx1",
+      "ServerName": "Xbox Polski 1",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6964f87ee1df5f6583d27cd6"
+    }
+  ],
+  "count": 4,
+  "description": "Ok"
+}

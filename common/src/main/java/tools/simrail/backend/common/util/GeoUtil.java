@@ -26,6 +26,9 @@ package tools.simrail.backend.common.util;
 
 import org.locationtech.jts.geom.GeometryFactory;
 
+/**
+ * Utilities for geographical calculations.
+ */
 public final class GeoUtil {
 
   /**

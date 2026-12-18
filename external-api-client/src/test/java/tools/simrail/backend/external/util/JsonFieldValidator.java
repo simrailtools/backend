@@ -24,9 +24,8 @@
 
 package tools.simrail.backend.external.util;
 
-import java.util.HashSet;
 import java.util.Set;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
 import tools.jackson.databind.node.ObjectNode;
 
 public final class JsonFieldValidator {
@@ -35,17 +34,10 @@ public final class JsonFieldValidator {
     throw new UnsupportedOperationException();
   }
 
-  public static void assertContainsAllKeys(ObjectNode node, Set<String> keyNames) {
-    var fieldNames = node.propertyNames();
-    var expectedFieldNames = new HashSet<>(keyNames);
-    for (var fieldName : fieldNames) {
-      if (!expectedFieldNames.remove(fieldName)) {
-        Assertions.fail("Found unknown field " + fieldName + " in object");
-      }
-    }
-
-    if (!expectedFieldNames.isEmpty()) {
-      Assertions.fail("Detected removed fields: " + String.join(", ", expectedFieldNames));
-    }
+  /**
+   * Asserts that the given object has exactly the given keys, detecting both added and removed upstream fields.
+   */
+  public static void assertContainsExactlyKeys(ObjectNode node, Set<String> keyNames) {
+    Assertions.assertThat(node.propertyNames()).containsExactlyInAnyOrderElementsOf(keyNames);
   }
 }

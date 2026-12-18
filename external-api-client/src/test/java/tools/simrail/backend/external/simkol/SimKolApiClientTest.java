@@ -24,31 +24,24 @@
 
 package tools.simrail.backend.external.simkol;
 
-import org.junit.jupiter.api.Assertions;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.simrail.backend.external.simkol.model.SimKolSpeedLimit;
+import tools.simrail.backend.external.support.ExternalApiClientTest;
 
-public final class SimKolApiClientTest {
+class SimKolApiClientTest extends ExternalApiClientTest {
+
+  @Autowired
+  private SimKolApiClient client;
 
   @Test
-  void testSpeedLimits() {
-    var client = SimKolApiClient.create();
-    var speedLimits = Assertions.assertDoesNotThrow(client::getSpeedLimits);
-    Assertions.assertFalse(speedLimits.isEmpty());
-
-    for (var speedLimit : speedLimits) {
-      // assert direction is correct
-      var direction = speedLimit.getDirection();
-      Assertions.assertTrue(direction.equals("P") || direction.equals("N"));
-
-      // validate speed limits
-      var limit = speedLimit.getSpeedLimit();
-      Assertions.assertEquals(0, limit % 10);
-      Assertions.assertTrue(limit >= 0 && limit <= 200);
-
-      // other stuff
-      Assertions.assertNotNull(speedLimit.getAxisEnd());
-      Assertions.assertNotNull(speedLimit.getAxisStart());
-      Assertions.assertNotNull(speedLimit.getLineNumber());
-    }
+  void speedLimitsAreDecoded() {
+    this.upstream.stubFor(WireMock.get("/speeds.json").willReturn(WireMock.okJson("""
+      [{"track": "N", "lineNo": "1", "axisStart": "0.000", "axisEnd": "1.250", "vMax": 120, "comment": "ignored"}]
+      """)));
+    Assertions.assertThat(this.client.getSpeedLimits())
+      .containsExactly(new SimKolSpeedLimit("N", "1", "0.000", "1.250", 120));
   }
 }

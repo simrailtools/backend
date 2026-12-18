@@ -25,26 +25,16 @@
 package tools.simrail.backend.common.point;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
 /**
- * The position of a SimRail point.
+ * The geographical position of a SimRail point.
+ *
+ * @param latitude  the latitude of the position.
+ * @param longitude the longitude of the position.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPointPosition {
+public record SimRailPointPosition(
+  @JsonProperty("lat") double latitude,
+  @JsonProperty("lng") double longitude
+) {
 
-  /**
-   * The latitude of the position.
-   */
-  @JsonProperty("lat")
-  private double latitude;
-  /**
-   * The longitude of the position.
-   */
-  @JsonProperty("lng")
-  private double longitude;
 }

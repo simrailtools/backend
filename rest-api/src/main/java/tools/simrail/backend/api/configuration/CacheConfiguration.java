@@ -25,8 +25,8 @@
 package tools.simrail.backend.api.configuration;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import java.time.Duration;
 import java.util.Collection;
-import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.NonNull;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -36,13 +36,38 @@ import org.springframework.cache.support.SimpleCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Configuration
+/**
+ * Configuration of the local caffeine caches. Every {@link Cache} bean in the application context is registered in the
+ * cache manager, new caches are added as a bean here (with their name in {@link CacheNames}).
+ */
 @EnableCaching
-class CacheConfiguration {
+@Configuration(proxyBeanMethods = false)
+final class CacheConfiguration {
 
   /**
-   * Cache manager for all internal caches (non-dynamic).
+   * Creates a caffeine backed cache whose entries expire the given time after they were written.
+   *
+   * @param name             the name of the cache.
+   * @param maximumSize      the maximum number of entries in the cache.
+   * @param expireAfterWrite the time after which an entry expires.
+   * @param allowNullValues  if {@code null} values (for example empty lookup results) should be cached.
+   * @return a new caffeine cache with the given settings.
    */
+  @SuppressWarnings("NullableProblems")
+  private static @NonNull Cache caffeineCache(
+    @NonNull String name,
+    long maximumSize,
+    @NonNull Duration expireAfterWrite,
+    boolean allowNullValues
+  ) {
+    var caffeine = Caffeine.newBuilder()
+      .recordStats()
+      .maximumSize(maximumSize)
+      .expireAfterWrite(expireAfterWrite)
+      .build();
+    return new CaffeineCache(name, caffeine, allowNullValues);
+  }
+
   @Bean
   public @NonNull CacheManager cacheManager(@NonNull Collection<Cache> caches) {
     var cacheManager = new SimpleCacheManager();
@@ -50,136 +75,40 @@ class CacheConfiguration {
     return cacheManager;
   }
 
-  /**
-   * Cache for server data (data expires after 10 seconds in the cache).
-   */
   @Bean
   public @NonNull Cache serverCache() {
-    return new CaffeineCache(
-      "server_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(30, TimeUnit.SECONDS)
-        .build());
+    return caffeineCache(CacheNames.SERVERS, 1_000, Duration.ofSeconds(30), true);
   }
 
-  /**
-   * Cache for journey data (data expires after 5 seconds in the cache).
-   */
+  @Bean
+  public @NonNull Cache pointSearchCache() {
+    return caffeineCache(CacheNames.POINT_SEARCH, 1_000, Duration.ofMinutes(5), false);
+  }
+
+  // caches of the journey and board routes
+
   @Bean
   public @NonNull Cache journeyCache() {
-    return new CaffeineCache(
-      "journey_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(5, TimeUnit.SECONDS)
-        .build());
+    return caffeineCache(CacheNames.JOURNEYS, 10_000, Duration.ofSeconds(5), true);
   }
 
-  /**
-   * Cache for journey search data (data expires after 5 minutes in the cache).
-   */
-  @Bean
-  public @NonNull Cache journeySearchCache() {
-    return new CaffeineCache(
-      "journey_search_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(5, TimeUnit.MINUTES)
-        .build());
-  }
-
-  /**
-   * Cache for points, once resolved they can reside in the cache longer as the point data can only update with an
-   * application restart which clears the cache.
-   */
-  @Bean
-  public @NonNull Cache pointCache() {
-    return new CaffeineCache(
-      "point_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(5, TimeUnit.MINUTES)
-        .build());
-  }
-
-  /**
-   * Cache for dispatch post information (expires after 5 seconds to always provide realtime information).
-   */
-  @Bean
-  public @NonNull Cache dispatchPostCache() {
-    return new CaffeineCache(
-      "dispatch_post_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(5, TimeUnit.SECONDS)
-        .build());
-  }
-
-  /**
-   * Cache for vehicle sequences (expires after 2 minutes).
-   */
   @Bean
   public @NonNull Cache vehicleSequenceCache() {
-    return new CaffeineCache(
-      "vehicle_sequence_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(2, TimeUnit.MINUTES)
-        .build());
+    return caffeineCache(CacheNames.VEHICLE_SEQUENCES, 10_000, Duration.ofMinutes(2), true);
   }
 
-  /**
-   * Cache for user information (expires after 1.5 hours).
-   */
   @Bean
-  public @NonNull Cache userCache() {
-    return new CaffeineCache(
-      "user_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(90, TimeUnit.MINUTES)
-        .build());
+  public @NonNull Cache journeyRouteCache() {
+    return caffeineCache(CacheNames.JOURNEY_ROUTES, 5_000, Duration.ofMinutes(1), true);
   }
 
-  /**
-   * Cache for the journey polyline.
-   */
   @Bean
-  public @NonNull Cache journeyPolylineCache() {
-    return new CaffeineCache(
-      "journey_polyline_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(1, TimeUnit.MINUTES)
-        .build());
+  public @NonNull Cache routePolylineCache() {
+    return caffeineCache(CacheNames.ROUTE_POLYLINES, 2_000, Duration.ofDays(1), false);
   }
 
-  /**
-   * Cache for the polyline along a route of points.
-   */
   @Bean
-  public @NonNull Cache pointsPolylineCache() {
-    return new CaffeineCache(
-      "points_polyline_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(1, TimeUnit.DAYS)
-        .build(),
-      false);
-  }
-
-  /**
-   * Cache for board entries, expiring 30 seconds after writing.
-   */
-  @Bean
-  public @NonNull Cache boardsCache() {
-    return new CaffeineCache(
-      "boards_cache",
-      Caffeine.newBuilder()
-        .recordStats()
-        .expireAfterWrite(30, TimeUnit.SECONDS)
-        .build(),
-      false);
+  public @NonNull Cache boardCache() {
+    return caffeineCache(CacheNames.BOARDS, 2_000, Duration.ofSeconds(30), false);
   }
 }

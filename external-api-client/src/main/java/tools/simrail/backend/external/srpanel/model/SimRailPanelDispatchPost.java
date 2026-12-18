@@ -26,91 +26,45 @@ package tools.simrail.backend.external.srpanel.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Information about a dispatch post that is playable in SimRail.
+ *
+ * @param id                the id of the dispatch post. This is a fully encoded mongo id.
+ * @param stationName       the full name of the station associated with the dispatch post.
+ * @param stationPrefix     the prefix of the station associated with the dispatch post, for example used for signals.
+ * @param difficulty        the difficulty of the dispatch post. Number from 1 (easy) to 5 (very difficult).
+ * @param positionLatitude  the latitude of the position of the dispatch post building.
+ * @param positionLongitude the longitude of the position of the dispatch post building.
+ * @param image1Url         the first picture of the station.
+ * @param image2Url         the second picture of the station.
+ * @param image3Url         the third picture of the station.
+ * @param dispatchers       the current dispatchers of the station. Currently only one player can dispatch a station.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelDispatchPost {
-
-  /**
-   * The id of the dispatch post. This is a fully encoded mongo id.
-   */
-  @JsonProperty("id")
-  private String id;
-
-  /**
-   * The full name of the station associated with the dispatch post.
-   */
-  @JsonProperty("Name")
-  private String stationName;
-  /**
-   * The prefix of the station associated with the dispatch post. For example used for signals of the station.
-   */
-  @JsonProperty("Prefix")
-  private String stationPrefix;
-
-  /**
-   * The difficulty of the dispatch post. Number from 1 (easy) to 5 (very difficult).
-   */
-  @JsonProperty("DifficultyLevel")
-  private int difficulty;
-
-  /**
-   * The latitude of the position of the dispatch post building.
-   */
-  @JsonProperty("Latititude")
-  private double positionLatitude;
-  /**
-   * The longitude of the position of the dispatch post building.
-   */
-  @JsonProperty("Longitude")
-  private double positionLongitude;
-
-  /**
-   * The first picture of the station.
-   */
-  @JsonProperty("MainImageURL")
-  private String image1Url;
-  /**
-   * The second picture of the station.
-   */
-  @JsonProperty("AdditionalImage1URL")
-  private String image2Url;
-  /**
-   * The third picture of the station.
-   */
-  @JsonProperty("AdditionalImage2URL")
-  private String image3Url;
-
-  /**
-   * The current dispatchers of the station. At the moment only a single player can dispatch a station at a time.
-   */
-  @JsonProperty("DispatchedBy")
-  private List<Dispatcher> dispatchers;
+public record SimRailPanelDispatchPost(
+  @JsonProperty("id") String id,
+  @JsonProperty("Name") String stationName,
+  @JsonProperty("Prefix") String stationPrefix,
+  @JsonProperty("DifficultyLevel") int difficulty,
+  @JsonProperty("Latititude") double positionLatitude,
+  @JsonProperty("Longitude") double positionLongitude,
+  @JsonProperty("MainImageURL") @Nullable String image1Url,
+  @JsonProperty("AdditionalImage1URL") @Nullable String image2Url,
+  @JsonProperty("AdditionalImage2URL") @Nullable String image3Url,
+  @JsonProperty("DispatchedBy") @Nullable List<Dispatcher> dispatchers
+) {
 
   /**
    * Information about the person that is currently dispatching the station.
+   *
+   * @param steamId the steam user identifier of the player that is dispatching the station.
+   * @param xboxId  the xbox user identifier of the player that is dispatching the station.
    */
-  @Data
-  @NoArgsConstructor
-  @AllArgsConstructor
-  public static final class Dispatcher {
+  public record Dispatcher(
+    @JsonProperty("SteamId") @Nullable String steamId,
+    @JsonProperty("XboxId") @Nullable String xboxId
+  ) {
 
-    /**
-     * The steam user identifier of the player that is dispatching the station.
-     */
-    @JsonProperty("SteamId")
-    private String steamId;
-    /**
-     * The xbox user identifier of the player that is dispatching the station.
-     */
-    @JsonProperty("XboxId")
-    private String xboxId;
   }
 }

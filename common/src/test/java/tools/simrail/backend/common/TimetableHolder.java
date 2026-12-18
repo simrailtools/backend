@@ -33,13 +33,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
-import org.junit.jupiter.api.Assertions;
+import java.util.List;
+import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 
 /**
  * Utility class for tests which statically holds or downloads the train timetable to a local file. The timetable is
- * only updated once per hour to reduce load on the SimRail backend when tests are executed many times.
+ * only updated once per hour to reduce load on the SimRail backend when tests are executed many times. Tests using this
+ * class call the real SimRail api and must therefore be tagged as live tests.
  */
 public final class TimetableHolder {
 
@@ -47,6 +49,14 @@ public final class TimetableHolder {
    * The default server from which the timetable is retrieved if no specific one is requested.
    */
   private static final String DEFAULT_SERVER_CODE = "de1";
+  /**
+   * The servers whose timetables are validated in live tests. Contains one server per map scenery, as timetables (and
+   * therefore the visited points, border points and platforms) differ between the sceneries.
+   */
+  private static final List<String> LIVE_TEST_SERVER_CODES = List.of(
+    "de1", // full map
+    "de11" // Dęblin - Lublin - Chełm
+  );
   /**
    * The location of the tmp directory in which the timetable is locally stored. Uses {@code ../tmp}.
    */
@@ -77,6 +87,16 @@ public final class TimetableHolder {
   }
 
   /**
+   * Get the codes of the servers whose timetables should be validated in live tests. Can be used as a method source for
+   * parameterized tests.
+   *
+   * @return the codes of the servers to validate in live tests.
+   */
+  public static Stream<String> liveTestServerCodes() {
+    return LIVE_TEST_SERVER_CODES.stream();
+  }
+
+  /**
    * Get the timetable data of the given server, either from local cached or from the SimRail backend.
    *
    * @param serverCode the code of the server to get the timetable data from.
@@ -95,7 +115,10 @@ public final class TimetableHolder {
           .uri(URI.create("https://api.simrail.eu:8082/api/getAllTimetables?serverCode=" + serverCode))
           .build();
         var response = client.send(request, HttpResponse.BodyHandlers.ofFile(cacheFilePath));
-        Assertions.assertEquals(200, response.statusCode());
+        if (response.statusCode() != 200) {
+          Files.deleteIfExists(cacheFilePath);
+          throw new IllegalStateException("Unexpected status code " + response.statusCode() + " for timetable request");
+        }
       } catch (IOException | InterruptedException exception) {
         throw new IllegalStateException("Unable to download timetable for server " + serverCode, exception);
       }

@@ -25,35 +25,22 @@
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
+  includeBuild("build-logic")
   repositories {
     gradlePluginPortal()
-    maven {
-      url = uri("https://repo.spring.io/milestone")
-    }
   }
+}
+
+plugins {
+  id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {
   repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
   repositories {
     mavenCentral()
-    maven {
-      name = "Spring Milestones"
-      url = uri("https://repo.spring.io/milestone")
-    }
-    maven {
-      name = "Spring Snapshots"
-      url = uri("https://repo.spring.io/snapshot")
-    }
-    maven {
-      name = "jitpack"
-      url = uri("https://jitpack.io/")
-      mavenContent {
-        includeGroup("com.github.WilliamAGH.swagger-core")
-      }
-    }
   }
 }
 
 rootProject.name = "simrail-information-tools-backend"
-include("external-api-client", "common", "info-collector", "rest-api")
+include("common", "database", "external-api-client", "info-collector", "rest-api")

@@ -22,61 +22,57 @@
  * SOFTWARE.
  */
 
-import de.undercouch.gradle.tasks.download.Download
-
 plugins {
-  alias(libs.plugins.downloadTask)
+  id("sit.api-docs-conventions")
+  id("sit.spring-boot-conventions")
+  id("sit.openapi-conventions")
+  id("sit.mapstruct-conventions")
+}
+
+openApiValidate {
+  inputSpec.set(layout.settingsDirectory.file(".openapi/sit-api.yaml").asFile.path)
+}
+
+tasks.named("check") {
+  dependsOn(tasks.named("openApiValidate"))
+}
+
+val generateSitApi = registerOpenApiSpringGenerate(
+  name = "generateSitApi",
+  specName = "sit-api",
+  basePackage = "tools.simrail.backend.api.generated.openapi",
+  generator = GenerateMode.Server,
+) {
+  schemaMappings.put("ProblemDetail", "org.springframework.http.ProblemDetail")
+  schemaMappings.put("GeoJsonFeatureCollection", "tools.simrail.backend.api.journey.route.GeoJsonFeatureCollection")
+}
+
+tasks.named("compileJava") {
+  dependsOn(generateSitApi)
 }
 
 dependencies {
   implementation(projects.common)
+  implementation(projects.database)
   implementation(projects.externalApiClient)
 
-  implementation(libs.nats)
-  implementation(libs.redisson)
-  implementation(libs.feignCore)
-  implementation(libs.fuzzywuzzy)
-  implementation(libs.protobufJava)
-  implementation(libs.springDocOpenApi)
   implementation("org.postgresql:postgresql")
   implementation("com.github.ben-manes.caffeine:caffeine")
   implementation("io.micrometer:micrometer-registry-prometheus")
 
-  implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("org.springframework.boot:spring-boot-starter-jooq")
   implementation("org.springframework.boot:spring-boot-starter-cache")
+  implementation("org.springframework.boot:spring-boot-starter-webmvc")
   implementation("org.springframework.boot:spring-boot-starter-actuator")
-  implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+  implementation("org.springframework.boot:spring-boot-starter-restclient")
   implementation("org.springframework.boot:spring-boot-starter-validation")
 
   developmentOnly("org.springframework.boot:spring-boot-devtools")
-  annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
-}
 
-// copy over downloaded rapidoc into resources/docs folder
-tasks.withType<ProcessResources> {
-  dependsOn("downloadRapiDoc")
-  from(layout.buildDirectory.dir("download")) {
-    into("resources/docs")
-    include("rapidoc-min.js")
-  }
-}
-
-// From StackOverflow: https://stackoverflow.com/a/53087407
-tasks.register<Copy>("buildForDocker") {
-  from(tasks.getByName("bootJar"))
-  into(layout.buildDirectory.dir("libs/docker"))
-
-  val projectVersion = version.toString()
-  rename { fileName ->
-    fileName.replace("-$projectVersion", "")
-  }
-}
-
-// downloads rapidoc for displaying the rest api documentation
-tasks.register<Download>("downloadRapiDoc") {
-  overwrite(true)
-  onlyIfModified(true)
-  useETag("strongOnly")
-  src("https://cdn.jsdelivr.net/npm/rapidoc/dist/rapidoc-min.js")
-  dest(layout.buildDirectory.file("download/rapidoc-min.js"))
+  testImplementation(libs.wiremockSpringBoot)
+  testImplementation("org.flywaydb:flyway-database-postgresql")
+  testImplementation("org.testcontainers:testcontainers-postgresql")
+  testImplementation("org.springframework.boot:spring-boot-starter-flyway")
+  testImplementation("org.springframework.boot:spring-boot-testcontainers")
+  testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 }

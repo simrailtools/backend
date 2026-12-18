@@ -46,6 +46,10 @@ public enum SimRailServerScenery {
    */
   WARSAW_LODZ_KATOWICE,
   /**
+   * Full map without the Lublin region (Warsaw-Lodz, Warsaw-Krakow and Warsaw-Katowice).
+   */
+  WARSAW_LODZ_KRAKOW_KATOWICE,
+  /**
    * Map between Warsaw-Katowice and Warsaw-Krakow.
    */
   WARSAW_KATOWICE_KRAKOW,
@@ -53,4 +57,8 @@ public enum SimRailServerScenery {
    * Map between Katowice-Psary and Katowice-Kozlow.
    */
   KATOWICE_PSARY_KOZLOW,
+  /**
+   * Map between Deblin-Lublin and Lublin-Chelm.
+   */
+  DEBLIN_LUBLIN_CHELM,
 }

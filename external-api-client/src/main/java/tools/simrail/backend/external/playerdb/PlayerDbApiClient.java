@@ -24,25 +24,18 @@
 
 package tools.simrail.backend.external.playerdb;
 
-import feign.Headers;
-import feign.Param;
-import feign.RequestLine;
-import java.util.Map;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
-import tools.simrail.backend.external.feign.FeignHeaderInterceptor;
-import tools.simrail.backend.external.feign.FeignJava11NoErrorClient;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 import tools.simrail.backend.external.playerdb.model.PlayerDbResponseWrapper;
 
-@Headers("Accept: application/json")
+/**
+ * Client for the PlayerDB api, which resolves the profiles of steam and xbox users. The api reports errors (such as an
+ * unknown user) in the response code of the returned wrapper, also when the http status indicates an error.
+ */
+@HttpExchange(url = "/api/player", accept = "application/json")
 public interface PlayerDbApiClient {
-
-  static @NonNull PlayerDbApiClient create(@NonNull String userAgent) {
-    return FeignClientProvider.prepareJsonFeignInstance()
-      .client(new FeignJava11NoErrorClient())
-      .requestInterceptor(new FeignHeaderInterceptor(Map.of("User-Agent", userAgent)))
-      .target(PlayerDbApiClient.class, "https://playerdb.co/api");
-  }
 
   /**
    * Get player data from the playerdb steam endpoint.
@@ -51,8 +44,8 @@ public interface PlayerDbApiClient {
    * @return the player data for the requested steam user.
    */
   @NonNull
-  @RequestLine("GET /player/steam/{steamId}")
-  PlayerDbResponseWrapper getSteamPlayer(@Param("steamId") String steamId);
+  @GetExchange("/steam/{steamId}")
+  PlayerDbResponseWrapper getSteamPlayer(@PathVariable("steamId") @NonNull String steamId);
 
   /**
    * Get player data from the playerdb xbox endpoint.
@@ -61,6 +54,6 @@ public interface PlayerDbApiClient {
    * @return the player data for the requested xbox user.
    */
   @NonNull
-  @RequestLine("GET /player/xbox/{xuid}")
-  PlayerDbResponseWrapper getXboxPlayer(@Param("xuid") String xuid);
+  @GetExchange("/xbox/{xuid}")
+  PlayerDbResponseWrapper getXboxPlayer(@PathVariable("xuid") @NonNull String xuid);
 }

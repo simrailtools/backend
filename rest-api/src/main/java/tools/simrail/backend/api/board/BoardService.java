@@ -24,155 +24,94 @@
 
 package tools.simrail.backend.api.board;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.EnumSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import tools.simrail.backend.api.board.converter.BoardEntryDtoConverter;
-import tools.simrail.backend.api.board.data.BoardJourneyProjection;
-import tools.simrail.backend.api.board.data.BoardJourneyRepository;
-import tools.simrail.backend.api.board.dto.BoardEntryDto;
-import tools.simrail.backend.api.board.request.BoardRequestParameters;
-import tools.simrail.backend.api.exception.IllegalRequestParameterException;
-import tools.simrail.backend.api.server.SimRailServerTimeService;
-import tools.simrail.backend.common.journey.JourneyTransportType;
+import tools.simrail.backend.api.error.InvalidRequestException;
+import tools.simrail.backend.api.error.ResourceNotFoundException;
+import tools.simrail.backend.api.generated.openapi.model.BoardEntry;
+import tools.simrail.backend.api.generated.openapi.model.BoardSort;
+import tools.simrail.backend.api.generated.openapi.model.ErrorCode;
+import tools.simrail.backend.api.generated.openapi.model.JourneyTransportType;
+import tools.simrail.backend.api.journey.JourneyApiMapper;
+import tools.simrail.backend.api.server.ServerTimeService;
+import tools.simrail.backend.common.journey.JourneyEventType;
 import tools.simrail.backend.common.point.SimRailPointProvider;
 
+/**
+ * Provides the arrival and departure boards of points.
+ */
 @Service
-class BoardService {
+public final class BoardService {
 
-  private static final Set<JourneyTransportType> ALL_TRANSPORT_TYPES = EnumSet.allOf(JourneyTransportType.class);
+  private static final Comparator<BoardEntry> BY_SCHEDULED_TIME = Comparator
+    .comparing(BoardEntry::scheduledTime)
+    .thenComparing(BoardEntry::journeyId);
+  private static final Comparator<BoardEntry> BY_REALTIME_TIME = Comparator
+    .comparing(BoardEntry::realtimeTime)
+    .thenComparing(BoardEntry::journeyId);
 
-  private static final int MIN_TIME_SPAN_MINUTES = 5;
-  private static final long MAX_TIME_SPAN_MINUTES = TimeUnit.HOURS.toMinutes(6);
-
-  private static final int MAX_DAYS_IN_PAST = -89;
-  private static final int MAX_DAYS_IN_FUTURE = 1;
-
+  private final BoardEntryResolver boardEntryResolver;
+  private final JourneyApiMapper journeyApiMapper;
+  private final ServerTimeService serverTimeService;
   private final SimRailPointProvider pointProvider;
-  private final SimRailServerTimeService serverTimeService;
-
-  private final BoardJourneyRepository boardJourneyRepository;
-  private final BoardEntryDtoConverter boardEntryDtoConverter;
 
   @Autowired
   BoardService(
-    @NonNull SimRailPointProvider pointProvider,
-    @NonNull SimRailServerTimeService serverTimeService,
-    @NonNull BoardJourneyRepository boardJourneyRepository,
-    @NonNull BoardEntryDtoConverter boardEntryDtoConverter
+    @NonNull BoardEntryResolver boardEntryResolver,
+    @NonNull JourneyApiMapper journeyApiMapper,
+    @NonNull ServerTimeService serverTimeService,
+    @NonNull SimRailPointProvider pointProvider
   ) {
-    this.pointProvider = pointProvider;
+    this.boardEntryResolver = boardEntryResolver;
+    this.journeyApiMapper = journeyApiMapper;
     this.serverTimeService = serverTimeService;
-    this.boardJourneyRepository = boardJourneyRepository;
-    this.boardEntryDtoConverter = boardEntryDtoConverter;
+    this.pointProvider = pointProvider;
   }
 
   /**
-   * Validates the given input requests parameters and builds a board request parameters object which can subsequently
-   * be used to request an arrival or departure board.
+   * Lists the arrivals or departures at a point.
    *
-   * @param serverId       the requested server id.
-   * @param pointId        the requested point id.
-   * @param timeStart      the requested time frame start.
-   * @param timeEnd        the requested time frame end.
-   * @param transportTypes the requested transport types.
-   * @return an object holding the given request parameters for further requesting of data.
+   * @param eventType the type of events to list, arrivals or departures.
+   * @param pointId   the id of the point.
+   * @param serverId  the id of the server.
+   * @param from      the start of the time window, null for the current server time.
+   * @param to        the end of the time window, null for 30 minutes after the start.
+   * @param types     the transport types of the journeys to list, null or empty for all types.
+   * @param sort      the time to sort the entries by.
+   * @return the entries of the board, sorted by the requested time.
+   * @throws InvalidRequestException   if the requested time window is invalid.
+   * @throws ResourceNotFoundException if the server or point does not exist.
    */
-  public @NonNull BoardRequestParameters buildRequestParameters(
-    @NonNull String serverId,
-    @NonNull String pointId,
-    @Nullable LocalDateTime timeStart,
-    @Nullable LocalDateTime timeEnd,
-    @Nullable Set<JourneyTransportType> transportTypes
+  public @NonNull List<BoardEntry> listBoard(
+    @NonNull JourneyEventType eventType,
+    @NonNull UUID pointId,
+    @NonNull UUID serverId,
+    @Nullable LocalDateTime from,
+    @Nullable LocalDateTime to,
+    @Nullable Set<JourneyTransportType> types,
+    @NonNull BoardSort sort
   ) {
-    // resolve and verify server & point id
-    var serverTime = this.serverTimeService.resolveServerTime(serverId)
-      .orElseThrow(() -> new IllegalRequestParameterException("Invalid server id provided"));
-    var point = this.pointProvider.findPointByIntId(UUID.fromString(pointId))
-      .orElseThrow(() -> new IllegalRequestParameterException("Invalid point id provided"));
-
-    // default start time to server time and end time to start + 30 min if not provided
-    if (timeStart == null) {
-      timeStart = serverTime;
-    }
-    if (timeEnd == null) {
-      timeEnd = timeStart.plusMinutes(30);
+    var serverTime = this.serverTimeService
+      .findCurrentServerTime(serverId)
+      .orElseThrow(() -> new ResourceNotFoundException(ErrorCode.SERVER_NOT_FOUND, "Server", serverId));
+    if (this.pointProvider.findPointByIntId(pointId).isEmpty()) {
+      throw new ResourceNotFoundException(ErrorCode.POINT_NOT_FOUND, "Point", pointId);
     }
 
-    // ensure that the given time span is not too short/long or otherwise invalid
-    var timeSpanMinutes = Duration.between(timeStart, timeEnd).toMinutes();
-    if (timeSpanMinutes < MIN_TIME_SPAN_MINUTES
-      || timeSpanMinutes > MAX_TIME_SPAN_MINUTES
-      || timeStart.isAfter(timeEnd)) {
-      throw new IllegalRequestParameterException("Invalid time span provided");
-    }
-
-    // check that the start time is actually within the bounds of data availability
-    var daysDiffToServerTime = Duration.between(serverTime, timeStart).toDays();
-    if (daysDiffToServerTime < MAX_DAYS_IN_PAST || daysDiffToServerTime > MAX_DAYS_IN_FUTURE) {
-      throw new IllegalRequestParameterException("Start time is out of permitted range");
-    }
-
-    // default to all transport types if not provided
-    if (transportTypes == null || transportTypes.isEmpty()) {
-      transportTypes = ALL_TRANSPORT_TYPES;
-    }
-
-    // strip seconds / milliseconds parts from start/end time
-    timeStart = timeStart.truncatedTo(ChronoUnit.MINUTES);
-    timeEnd = timeEnd.truncatedTo(ChronoUnit.MINUTES);
-
-    var parsedServerId = UUID.fromString(serverId);
-    var transportTypeArray = transportTypes.stream().map(Enum::name).toArray(String[]::new);
-    return new BoardRequestParameters(parsedServerId, point.getId(), timeStart, timeEnd, transportTypeArray);
-  }
-
-  /**
-   * Lists all arrivals that are matching the given request parameters.
-   *
-   * @param requestParameters the request parameters.
-   * @return all arrivals that are matching the given request parameters.
-   */
-  @Cacheable(cacheNames = "boards_cache", key = "'arr_' + #requestParameters")
-  public @NonNull List<BoardEntryDto> listArrivals(@NonNull BoardRequestParameters requestParameters) {
-    var entriesByJourney = this.boardJourneyRepository.getArrivals(
-        requestParameters.serverId(),
-        requestParameters.pointId(),
-        requestParameters.timeStart(),
-        requestParameters.timeEnd(),
-        requestParameters.transportTypes())
-      .stream()
-      .collect(Collectors.groupingBy(BoardJourneyProjection::getJourneyId));
-    return entriesByJourney.values().stream().map(this.boardEntryDtoConverter).collect(Collectors.toList());
-  }
-
-  /**
-   * Lists all departures that are matching the given request parameters.
-   *
-   * @param requestParameters the request parameters.
-   * @return all departures that are matching the given request parameters.
-   */
-  @Cacheable(cacheNames = "boards_cache", key = "'dep_' + #requestParameters")
-  public @NonNull List<BoardEntryDto> listDepartures(@NonNull BoardRequestParameters requestParameters) {
-    var entriesByJourney = this.boardJourneyRepository.getDepartures(
-        requestParameters.serverId(),
-        requestParameters.pointId(),
-        requestParameters.timeStart(),
-        requestParameters.timeEnd(),
-        requestParameters.transportTypes())
-      .stream()
-      .collect(Collectors.groupingBy(BoardJourneyProjection::getJourneyId));
-    return entriesByJourney.values().stream().map(this.boardEntryDtoConverter).collect(Collectors.toList());
+    var window = BoardTimeWindow.resolve(from, to, serverTime);
+    var transportTypes = this.journeyApiMapper.toTransportTypes(types);
+    var query = new BoardQuery(serverId, pointId, eventType, window, transportTypes);
+    var comparator = switch (sort) {
+      case SCHEDULED_TIME -> BY_SCHEDULED_TIME;
+      case REALTIME_TIME -> BY_REALTIME_TIME;
+    };
+    return this.boardEntryResolver.listEntries(query).stream().sorted(comparator).toList();
   }
 }

@@ -27,65 +27,31 @@ package tools.simrail.backend.external.sraws.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A single scheduled train run.
+ *
+ * @param runId                    the unique identifier of this specific train run.
+ * @param trainDisplayName         the type identifier of the train.
+ * @param trainNumber              the number of the train within Poland.
+ * @param trainNumberInternational the international train number, currently not in use.
+ * @param continuationTrainNumber  the number of the train that this train continues as.
+ * @param length                   the length of the train (in meters), not very precise.
+ * @param weight                   the weight of the train (in tons), not very precise.
+ * @param tractionUnitName         the name of the traction unit, this is not the full api identifier of the unit.
+ * @param timetable                the timetable of this train run.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailAwsTrainRun {
+public record SimRailAwsTrainRun(
+  @JsonProperty("runId") UUID runId,
+  @JsonProperty("trainName") String trainDisplayName,
+  @JsonProperty("trainNoLocal") String trainNumber,
+  @JsonProperty("trainNoInternational") @Nullable String trainNumberInternational,
+  @JsonProperty("continuesAs") @Nullable String continuationTrainNumber,
+  @JsonProperty("trainLength") int length,
+  @JsonProperty("trainWeight") int weight,
+  @JsonProperty("locoType") @Nullable String tractionUnitName,
+  @JsonProperty("timetable") List<SimRailAwsTimetableEntry> timetable
+) {
 
-  /**
-   * The unique identifier of this specific train run.
-   */
-  @JsonProperty("runId")
-  private UUID runId;
-
-  /**
-   * The type identifier of the train.
-   */
-  @JsonProperty("trainName")
-  private String trainDisplayName;
-  /**
-   * The number of the train within Poland.
-   */
-  @JsonProperty("trainNoLocal")
-  private String trainNumber;
-  /**
-   * The internation train number, currently not in use.
-   */
-  @JsonProperty("trainNoInternational")
-  private String trainNumberInternational;
-  /**
-   * The number of the train that this train will convert to at the final station, currently not in use.
-   */
-  @JsonProperty("continuesAs")
-  private String continuationTrainNumber;
-
-  /**
-   * The length of the train (in meters), not very precise.
-   */
-  @JsonProperty("trainLength")
-  private int length;
-  /**
-   * The weight of the train (in tons), not very precise.
-   */
-  @JsonProperty("trainWeight")
-  private int weight;
-
-  /**
-   * The name of the traction unit, this is not the full api identifier of the unit.
-   */
-  @JsonProperty("locoType")
-  private String tractionUnitName;
-
-  /**
-   * The timetable of this train run.
-   */
-  @JsonProperty("timetable")
-  private List<SimRailAwsTimetableEntry> timetable;
 }

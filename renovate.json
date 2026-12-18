@@ -28,7 +28,7 @@
     {
       "description": "Dependencies whose updates shouldn't be done automatically",
       "matchPackageNames": [
-        "azul/zulu-openjdk**"
+        "azul-zulu**"
       ],
       "enabled": false
     }

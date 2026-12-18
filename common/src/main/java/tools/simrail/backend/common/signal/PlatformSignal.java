@@ -26,37 +26,21 @@ package tools.simrail.backend.common.signal;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NonNull;
 
 /**
- * A single platform to signal mapping.
+ * A mapping of a signal to the track and platform where the signal is located.
+ *
+ * @param pointId  the id of the point at which the signal is located.
+ * @param signalId the id of the signal.
+ * @param track    the track where the signal is located.
+ * @param platform the platform where the signal is located.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class PlatformSignal {
+public record PlatformSignal(
+  @NonNull @JsonProperty("point_id") UUID pointId,
+  @NonNull @JsonProperty("id") String signalId,
+  @JsonProperty("track") int track,
+  @JsonProperty("platform") int platform
+) {
 
-  /**
-   * The id of the point at which the platform and signal is located.
-   */
-  @JsonProperty("point_id")
-  private UUID pointId;
-  /**
-   * The id of the signal at which the platform is located.
-   */
-  @JsonProperty("id")
-  private String signalId;
-
-  /**
-   * The track where the signal is located.
-   */
-  @JsonProperty("track")
-  private int track;
-  /**
-   * The platform where the signal is located.
-   */
-  @JsonProperty("platform")
-  private int platform;
 }

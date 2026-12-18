@@ -32,16 +32,16 @@ import org.locationtech.jts.operation.predicate.RectangleContains;
 import org.locationtech.jts.operation.relate.RelateOp;
 
 /**
- * An optimized bounding box implementation which removes checks that are not necessary for our use case.
+ * A bounding box which skips the checks of a generic polygon containment test that are not needed for points.
  */
-final class OptimizedBoundingBox {
+public final class OptimizedBoundingBox {
 
   private final boolean rectangle;
   private final Polygon boundingBox;
   private final Envelope boxEnvelope;
 
   /**
-   * Creates a new optimized bounding box implementation based on the given polygon.
+   * Creates a new optimized bounding box based on the given polygon.
    *
    * @param boundingBox the polygon to base this bounding box on.
    */
@@ -58,13 +58,21 @@ final class OptimizedBoundingBox {
    * @return true if this bounding box contains the given point, false otherwise.
    */
   public boolean contains(@NonNull Point other) {
-    // optimization for rectangle
     if (this.rectangle) {
       return RectangleContains.contains(this.boundingBox, other);
     }
 
-    // optimization - envelope test
+    // cheap envelope test first, the full relate operation is expensive
     var envelopeContains = this.boxEnvelope.contains(other.getEnvelopeInternal());
     return envelopeContains && RelateOp.relate(this.boundingBox, other).isContains();
+  }
+
+  /**
+   * Get the envelope (the smallest axis-aligned rectangle) that contains this bounding box.
+   *
+   * @return the envelope that contains this bounding box.
+   */
+  @NonNull Envelope envelope() {
+    return this.boxEnvelope;
   }
 }

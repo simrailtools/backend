@@ -25,37 +25,21 @@
 package tools.simrail.backend.external.srpanel.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Position and speed information about a train that is driving on a server.
+ *
+ * @param id                the id of the train that is associated with the data.
+ * @param currentSpeed      the current speed of the train.
+ * @param positionLatitude  the latitude of the train position. Can be null in some rare cases.
+ * @param positionLongitude the longitude of the train position. Can be null in some rare cases.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelTrainPosition {
+public record SimRailPanelTrainPosition(
+  @JsonProperty("id") String id,
+  @JsonProperty("Velocity") double currentSpeed,
+  @JsonProperty("Latitude") @Nullable Double positionLatitude,
+  @JsonProperty("Longitude") @Nullable Double positionLongitude
+) {
 
-  /**
-   * The id of the train that is associated with the data.
-   */
-  @JsonProperty("id")
-  private String id;
-
-  /**
-   * The current speed of the train.
-   */
-  @JsonProperty("Velocity")
-  private double currentSpeed;
-  /**
-   * The latitude of the train position. Can be null in some rare cases.
-   */
-  @JsonProperty("Latitude")
-  private Double positionLatitude;
-  /**
-   * The longitude of the train position. Can be null in some rare cases.
-   */
-  @JsonProperty("Longitude")
-  private Double positionLongitude;
 }

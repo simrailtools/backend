@@ -32,7 +32,7 @@ import tools.simrail.backend.common.update.UpdatableField;
 import tools.simrail.backend.common.update.UpdatableFieldGroup;
 
 /**
- * Holder for the updates to a single server.
+ * Holder for the live state of a single server, used to detect which fields changed between two collections.
  */
 final class ServerUpdateHolder {
 

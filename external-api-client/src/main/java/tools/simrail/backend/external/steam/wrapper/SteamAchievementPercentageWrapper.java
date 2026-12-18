@@ -33,8 +33,14 @@ import tools.simrail.backend.external.steam.model.SteamAchievementPercentage;
  */
 public final class SteamAchievementPercentageWrapper {
 
+  private SteamAchievementPercentageWrapper() {
+    throw new UnsupportedOperationException();
+  }
+
   /**
    * Root level response object.
+   *
+   * @param response the nested response data.
    */
   public record Root(@JsonProperty("achievementpercentages") NestL1 response) {
 
@@ -42,6 +48,8 @@ public final class SteamAchievementPercentageWrapper {
 
   /**
    * Second level response wrapper.
+   *
+   * @param achievements the global completion percentages of the achievements.
    */
   public record NestL1(@JsonProperty("achievements") List<SteamAchievementPercentage> achievements) {
 

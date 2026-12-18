@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A field that can be updated. Updates to the field are done via the {@link #updateValue(Object)} method. This
  * underlying field value is only updated if the current value of the field does not {@code equals} the new given value.
- * Fields can optionally allow null values, by default null values passed to {@link #updateValue(Object)} are ignored.
+ * Fields can optionally allow null values, by default null values passed to {@code updateValue} are ignored.
  *
  * @param <T> the type carried by the field.
  */
@@ -59,22 +59,6 @@ public final class UpdatableField<T> {
     var isDirty = this.dirty;
     this.dirty = false;
     return isDirty;
-  }
-
-  /**
-   * Provides the current value of this field to the given consumer if it is dirty. The dirty state of this field is
-   * reset after the invocation.
-   *
-   * @param handler the handler to call if this field is dirty.
-   * @return true if the field was dirty, false otherwise.
-   */
-  public boolean ifDirty(@NonNull Consumer<T> handler) {
-    if (this.consumeDirty()) {
-      handler.accept(this.currentValue());
-      return true;
-    }
-
-    return false;
   }
 
   /**

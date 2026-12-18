@@ -24,121 +24,89 @@
 
 package tools.simrail.backend.external.sraws;
 
-import java.io.IOException;
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.Arrays;
-import java.util.function.Predicate;
-import org.junit.jupiter.api.Assertions;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import tools.simrail.backend.external.sraws.model.SimRailAwsTimetableEntry;
+import tools.simrail.backend.external.support.ExternalApiClientTest;
 
-public final class SimRailAwsApiClientTest {
+class SimRailAwsApiClientTest extends ExternalApiClientTest {
+
+  @Autowired
+  private SimRailAwsApiClient client;
 
   @Test
-  void testServerTimeOffset() {
-    var client = SimRailAwsApiClient.create();
-
-    var de1Offset = client.getServerTimeOffset("de1");
-    Assertions.assertDoesNotThrow(() -> ZoneOffset.ofHours(de1Offset));
-
-    var pl1Offset = client.getServerTimeOffset("pl1");
-    Assertions.assertDoesNotThrow(() -> ZoneOffset.ofHours(pl1Offset));
+  void serverTimeOffsetIsDecoded() {
+    this.upstream.stubFor(WireMock.get(WireMock.urlPathEqualTo("/api/getTimeZone"))
+      .withQueryParam("serverCode", WireMock.equalTo("de1"))
+      .willReturn(WireMock.okJson("1")));
+    Assertions.assertThat(this.client.getServerTimeOffset("de1")).isEqualTo(1);
   }
 
   @Test
-  void testServerTimeMillis() throws IOException {
-    var client = SimRailAwsApiClient.create();
+  void serverTimeIsReturnedWithDateHeader() {
+    this.upstream.stubFor(WireMock.get(WireMock.urlPathEqualTo("/api/getTime"))
+      .withQueryParam("serverCode", WireMock.equalTo("de1"))
+      .willReturn(WireMock.okJson("1797630298708").withHeader(HttpHeaders.DATE, "Fri, 18 Dec 2026 20:45:04 GMT")));
 
-    var de1Offset = client.getServerTimeOffset("de1");
-    var de1ZoneOffset = ZoneOffset.ofHours(de1Offset);
-
-    var de1TimeRes = client.getServerTimeMillis("de1");
-    Assertions.assertEquals(200, de1TimeRes.status());
-    var de1Time = Long.parseLong(new String(de1TimeRes.body().asInputStream().readAllBytes()));
-    var instant = Instant.ofEpochMilli(de1Time);
-    var convertedTime = OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
-    var inTimezone = convertedTime.withOffsetSameLocal(de1ZoneOffset);
-    Assertions.assertTrue(inTimezone.getYear() >= 2024);
+    var response = this.client.getServerTimeMillis("de1");
+    Assertions.assertThat(response.getBody()).isEqualTo("1797630298708");
+    Assertions.assertThat(response.getHeaders().getFirst(HttpHeaders.DATE)).isEqualTo("Fri, 18 Dec 2026 20:45:04 GMT");
   }
 
   @Test
-  void testTrainRuns() {
-    var client = SimRailAwsApiClient.create();
-    var de1TrainRuns = client.getTrainRuns("de1");
-    Assertions.assertNotNull(de1TrainRuns);
-    Assertions.assertFalse(de1TrainRuns.isEmpty());
+  void trainRunsAreDecoded() {
+    this.upstream.stubFor(WireMock.get(WireMock.urlPathEqualTo("/api/getAllTimetables"))
+      .withQueryParam("serverCode", WireMock.equalTo("de1"))
+      .willReturn(WireMock.okJson(fixture("sraws/getAllTimetables.json"))));
 
-    for (var trainRun : de1TrainRuns) {
-      Assertions.assertNotNull(trainRun.getRunId());
-      Assertions.assertNotNull(trainRun.getTrainDisplayName());
-      Assertions.assertNotNull(trainRun.getTrainNumber());
-      Assertions.assertDoesNotThrow(() -> Integer.parseInt(trainRun.getTrainNumber()));
-      Assertions.assertNotNull(trainRun.getTrainNumberInternational());
-      Assertions.assertTrue(trainRun.getTrainNumberInternational().isEmpty());
-      Assertions.assertNotNull(trainRun.getContinuationTrainNumber());
-      Assertions.assertTrue(trainRun.getContinuationTrainNumber().isEmpty());
-      Assertions.assertTrue(trainRun.getLength() >= 0);
-      Assertions.assertTrue(trainRun.getWeight() >= 0);
-      // todo: re-enable when SimRail fixed this in their timetable
-      // Assertions.assertNotNull(trainRun.getTractionUnitName());
-      // Assertions.assertFalse(trainRun.getTractionUnitName().isEmpty());
+    var runs = this.client.getTrainRuns("de1");
+    Assertions.assertThat(runs).hasSize(2);
 
-      var timetable = trainRun.getTimetable();
-      Assertions.assertNotNull(timetable);
-      Assertions.assertFalse(timetable.isEmpty());
-      for (int index = 0; index < timetable.size(); index++) {
-        var timetableEntry = timetable.get(index);
-        Assertions.assertNotNull(timetableEntry.getTrainType());
-        Assertions.assertFalse(timetableEntry.getTrainType().isEmpty());
-        Assertions.assertNotNull(timetableEntry.getTrainNumber());
-        Assertions.assertFalse(timetableEntry.getTrainNumber().isEmpty());
-        Assertions.assertNotNull(timetableEntry.getPointId());
-        Assertions.assertFalse(timetableEntry.getPointId().isEmpty());
-        Assertions.assertNotNull(timetableEntry.getPointName());
-        Assertions.assertFalse(timetableEntry.getPointName().isEmpty());
-        Assertions.assertNotNull(timetableEntry.getPrettyPointName());
-        Assertions.assertFalse(timetableEntry.getPrettyPointName().isEmpty());
-        Assertions.assertFalse(Double.isNaN(timetableEntry.getPointMileage()));
-        Assertions.assertNotNull(timetableEntry.getStopType());
-        Assertions.assertTrue(timetableEntry.getDepartureLine() >= 0);
-        Assertions.assertTrue(timetableEntry.getTrainMaxAllowedSpeed() >= 0);
+    var run = runs.getFirst();
+    Assertions.assertThat(run.runId()).isEqualTo(UUID.fromString("3ab31463-d800-40dd-9194-af0b5e26da88"));
+    Assertions.assertThat(run.trainNumber()).isEqualTo("1301");
+    Assertions.assertThat(run.trainDisplayName()).isEqualTo("EIJ - EIP");
+    Assertions.assertThat(run.trainNumberInternational()).isEmpty();
+    Assertions.assertThat(run.continuationTrainNumber()).isEmpty();
+    Assertions.assertThat(run.length()).isEqualTo(187);
+    Assertions.assertThat(run.weight()).isEqualTo(445);
+    Assertions.assertThat(run.tractionUnitName()).isEqualTo("ED250 (Pendolino)");
+    Assertions.assertThat(run.timetable()).hasSize(34);
 
-        // all entries must have an arrival and departure time, where the departure is after the arrival
-        // except the first and last entry, they might not have one
-        var isLastEntry = index == (timetable.size() - 1);
-        Assertions.assertTrue(index == 0 || timetableEntry.getArrivalTime() != null);
-        Assertions.assertTrue(isLastEntry || timetableEntry.getDepartureTime() != null);
-        if (index > 0 && !isLastEntry) {
-          var arrivalTime = timetableEntry.getArrivalTime();
-          var departureTime = timetableEntry.getDepartureTime();
-          Assertions.assertTrue(departureTime.isAfter(arrivalTime) || departureTime.isEqual(arrivalTime));
-        }
+    var origin = run.timetable().getFirst();
+    Assertions.assertThat(origin.pointId()).isEqualTo("4732");
+    Assertions.assertThat(origin.pointName()).isEqualTo("Warszawa Grochów");
+    Assertions.assertThat(origin.stopType()).isEqualTo(SimRailAwsTimetableEntry.StopType.NONE);
+    Assertions.assertThat(origin.stopTrack()).isNull();
+    Assertions.assertThat(origin.departureTime()).isEqualTo(LocalDateTime.of(2026, 12, 19, 3, 53, 0));
 
-        // either both or none of these information should be present
-        var stopTrack = timetableEntry.getStopTrack();
-        var stopPlatform = timetableEntry.getStopPlatform();
-        Assertions.assertTrue((stopTrack == null && stopPlatform == null)
-          || (stopTrack != null && stopPlatform != null));
-        if (timetableEntry.getStopType() == SimRailAwsTimetableEntry.StopType.PH) {
-          Assertions.assertNotNull(timetableEntry.getStationCategory());
-          var stationCategory = timetableEntry.getStationCategory();
-          Assertions.assertNotNull(stationCategory);
-          Assertions.assertEquals(1, stationCategory.length());
-          var stationCategoryChar = stationCategory.charAt(0);
-          Assertions.assertTrue(stationCategoryChar >= 'A' && stationCategoryChar <= 'E');
-        }
+    var firstStop = run.timetable().stream()
+      .filter(entry -> entry.stopType() == SimRailAwsTimetableEntry.StopType.PH)
+      .findFirst()
+      .orElseThrow();
+    Assertions.assertThat(firstStop.pointName()).isEqualTo("Warszawa Wschodnia");
+    Assertions.assertThat(firstStop.dispatchingPoint()).isEqualTo("Warszawa Wschodnia");
+    Assertions.assertThat(firstStop.arrivalTime()).isEqualTo(LocalDateTime.of(2026, 12, 19, 3, 58, 0));
+    Assertions.assertThat(firstStop.departureTime()).isEqualTo(LocalDateTime.of(2026, 12, 19, 4, 3, 0));
+    Assertions.assertThat(firstStop.stopTrack()).isEqualTo(6);
+    Assertions.assertThat(firstStop.stopPlatform()).isEqualTo("II");
+    Assertions.assertThat(firstStop.stationCategory()).isEqualTo("A");
+    Assertions.assertThat(firstStop.departureLine()).isEqualTo(2);
+    Assertions.assertThat(firstStop.trainMaxAllowedSpeed()).isEqualTo(60);
+    Assertions.assertThat(firstStop.pointMileage()).isEqualTo(4.254);
+  }
 
-        // radio channel should either be a single space, one channel or multiple split with a comma
-        Predicate<String> isValidChannel = c -> c.length() == 2
-          && c.charAt(0) == 'R'
-          && Character.isDigit(c.charAt(1));
-        var rc = timetableEntry.getRadioChannels();
-        Assertions.assertTrue((rc.isEmpty() || rc.equals(" "))
-          || isValidChannel.test(rc)
-          || (rc.contains(",") && Arrays.stream(rc.split(", ")).allMatch(isValidChannel)));
-      }
-    }
+  @Test
+  void trainRunsOfSingleTrainAreRequested() {
+    this.upstream.stubFor(WireMock.get(WireMock.urlPathEqualTo("/api/getAllTimetables"))
+      .withQueryParam("serverCode", WireMock.equalTo("de1"))
+      .withQueryParam("train", WireMock.equalTo("1301"))
+      .willReturn(WireMock.okJson("[]")));
+    Assertions.assertThat(this.client.getTrainRuns("de1", "1301")).isEmpty();
   }
 }

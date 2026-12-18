@@ -1,7 +1,5 @@
 Mąkołowiec
-Sucha Beskidzka Północ PZS
 Grabiszyn
-Sosnowiec Gł. pzs R52
 Warszawa Podskarbińska
 Ostojow
 Kamień
@@ -10,16 +8,11 @@ Wisła
 Pieczyska
 Przełęk
 Żabieniec PZS R24
-Katowice M. Roz. 233
-Katowice Much. KMB
-Katowice M. Kmb R234
 Brynów
 Szobiszowice
 Wieprz
 Wrocław Świebodzki
-Sucha Beskidzka Południe PZS
 Kozioł R12
-Gdynia Postojowa
 Kłodnica
 Nowa Wieś
 Stawiska
@@ -48,12 +41,7 @@ Droniowiczki
 Most Wisła
 Kozioł
 Kanał
-Olza Olb
-Radom Wschodni
-Kraków Prokocim Pra
-Kraków Bieżanów PZS R39
 Tarnów Wschód
-Krak.Prb Gt. Odjazd.
 Franklinów
 Piwonice
 Stary Staw
@@ -62,19 +50,16 @@ Klimontów APO
 Borowa Górka
 Wrocław Popowice Wp2
 Wrocław Popowice Wp3 PZS
-Koluszki Bęzel.R154
 Warszawa Antoninów
 Magdalenka
 Kępa Gliniecka
 Żabieniec
 Lamowice
 Placencja
-Mińsk Mazowiecki PZS Kędzierak
 Jaźwiny
 Czarnowąsy PZS
 Żołnierka
 Czachówek Zachodni
-Dąbrowa Górnicza Towarowa DTA R5
 Dziewoklicz
 Nowa Wieś Poznańska
 Pokrzywno
@@ -99,5 +84,12 @@ Szabelnia
 Mizerów
 Hajduki
 Ruda Wirek
-Łódź Kaliska PZS R219-R227
 Zieliniec
+Katowice Much. KMB
+Katowice M. Kmb R234
+Katowice M. Roz. 233
+Krak.Prd Gt. P-Tr.
+Kraków Prokocim Pra
+Krak.Prb Gt. Odjazd.
+Lublin Rury
+Lublin Rury PZS R12

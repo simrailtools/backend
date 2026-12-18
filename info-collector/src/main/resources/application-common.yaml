@@ -1,4 +1,10 @@
+info:
+  app:
+    version: '@project.version@'
+
 logging:
+  level:
+    org.jooq.Constants: OFF
   pattern:
     console: '%yellow(%date{dd.MM.yy HH:mm:ss}) [%highlight(%5p)] %cyan(%-40.40logger{0})[%magenta(%4.4line)]: %msg %ex%n'
 
@@ -12,38 +18,40 @@ server:
       enabled: false
 
 spring:
+  config:
+    import: 'classpath:external-api-clients.yaml'
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   sql:
     init:
       mode: never
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
-    properties:
-      hibernate:
-        order_inserts: true
-        order_updates: true
-        jdbc:
-          batch_size: 50
+  jooq:
+    sql-dialect: postgres
+  flyway:
+    enabled: true
+  data:
+    redis:
+      url: ${sit.valkey.url}
+      database: ${sit.valkey.db-index:0}
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
       minimum-idle: 5
       maximum-pool-size: 50
-      connection-timeout: 15000
+      connection-timeout: 5000
   web:
+    locale: en
+    locale-resolver: fixed
     error:
       path: '/error'
-      include-exception: false
-      include-stacktrace: never
-      include-binding-errors: never
-      whitelabel:
-        enabled: false
   mvc:
     problemdetails:
       enabled: true
 
 management:
+  health:
+    redis:
+      enabled: false
   prometheus:
     metrics:
       export:

@@ -25,12 +25,12 @@
 package tools.simrail.backend.common.util;
 
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-public class RomanNumberConverterTest {
+class RomanNumberConverterTest {
 
   static Stream<Arguments> romanInputSource() {
     return Stream.of(
@@ -52,6 +52,6 @@ public class RomanNumberConverterTest {
   @MethodSource("romanInputSource")
   void testRomanNumberConvert(String roman, int expectedResult) {
     var decodedValue = RomanNumberConverter.decodeRomanNumber(roman);
-    Assertions.assertEquals(expectedResult, decodedValue);
+    Assertions.assertThat(decodedValue).isEqualTo(expectedResult);
   }
 }

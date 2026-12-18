@@ -26,12 +26,12 @@ package tools.simrail.backend.common.util;
 
 import java.util.UUID;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-public class UuidV5FactoryTest {
+class UuidV5FactoryTest {
 
   static Stream<Arguments> uuidInputSource() {
     return Stream.of(
@@ -49,6 +49,6 @@ public class UuidV5FactoryTest {
     var namespace = UUID.fromString("d32b76b2-d083-45d3-ab8f-d4d76398318b");
     var factory = new UuidV5Factory(namespace);
     var generatedUuid = factory.create(name);
-    Assertions.assertEquals(expected, generatedUuid);
+    Assertions.assertThat(generatedUuid).isEqualTo(expected);
   }
 }

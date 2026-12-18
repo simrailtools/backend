@@ -25,37 +25,35 @@
 package tools.simrail.backend.external.srpanel.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelUserInfo {
+/**
+ * Information about the current activity of a user on the official SimRail servers.
+ *
+ * @param steamUserId       the steam id of the user to which this data belongs.
+ * @param currentState      the current state of the user, {@link State#NONE} if the api did not return a state.
+ * @param currentServerCode the code of the server on which the player is playing, null if the player is not playing.
+ * @param currentDetailData detailed information about the current player state, null if the player is not playing.
+ */
+public record SimRailPanelUserInfo(
+  @JsonProperty("SteamId") String steamUserId,
+  @JsonProperty("UserType") State currentState,
+  @JsonProperty("ServerCode") @Nullable String currentServerCode,
+  @JsonProperty("AdditionalInformation") @Nullable DetailData currentDetailData
+) {
 
   /**
-   * The steam id of the user to which this data belongs.
+   * Applies the fallback state if the api did not return a state.
    */
-  @JsonProperty("SteamId")
-  private String steamUserId;
+  public SimRailPanelUserInfo {
+    if (currentState == null) {
+      currentState = State.NONE;
+    }
+  }
 
   /**
-   * The current state of the user.
+   * The possible states of a user.
    */
-  @JsonProperty("UserType")
-  private State currerntState = State.NONE;
-  /**
-   * The code of the server on which the player is currently playing, null if the player is currently not on a server.
-   */
-  @JsonProperty("ServerCode")
-  private String currentServerCode;
-  /**
-   * The detailed information about the current player state, null if the player is currently not on a server.
-   */
-  @JsonProperty("AdditionalInformation")
-  private DetailData currerntDetailData;
-
   public enum State {
 
     /**
@@ -76,23 +74,14 @@ public final class SimRailPanelUserInfo {
 
   /**
    * Detailed information about the current player activity.
+   *
+   * @param trainNumber      the number of the train that is driven by the player, only present if driving a train.
+   * @param dispatchPostName the name of the dispatch post dispatched by the player, only present if dispatching.
    */
-  @Data
-  @NoArgsConstructor
-  @AllArgsConstructor
-  public static final class DetailData {
+  public record DetailData(
+    @JsonProperty("TrainNoLocal") @Nullable String trainNumber,
+    @JsonProperty("StationName") @Nullable String dispatchPostName
+  ) {
 
-    /**
-     * The number of the train that is driven by the player on the given server. Only present if the player is currently
-     * driving any train.
-     */
-    @JsonProperty("TrainNoLocal")
-    private String trainNumber;
-    /**
-     * The name of the dispatch post that is dispatched by the player on the given server. Only present if the player is
-     * currently dispatching a station.
-     */
-    @JsonProperty("StationName")
-    private String dispatchPostName;
   }
 }

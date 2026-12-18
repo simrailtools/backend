@@ -33,8 +33,14 @@ import tools.simrail.backend.external.steam.model.SteamUserSummary;
  */
 public final class SteamUserSummaryWrapper {
 
+  private SteamUserSummaryWrapper() {
+    throw new UnsupportedOperationException();
+  }
+
   /**
    * Root level response object.
+   *
+   * @param response the nested response data.
    */
   public record Root(@JsonProperty("response") NestL1 response) {
 
@@ -42,6 +48,8 @@ public final class SteamUserSummaryWrapper {
 
   /**
    * Second level response wrapper.
+   *
+   * @param players the summaries of the requested players.
    */
   public record NestL1(@JsonProperty("players") List<SteamUserSummary> players) {
 

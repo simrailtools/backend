@@ -31,7 +31,7 @@ import tools.simrail.backend.common.update.UpdatableField;
 import tools.simrail.backend.common.update.UpdatableFieldGroup;
 
 /**
- * Holder for the updates to a single dispatch post.
+ * Holder for the live state of a single dispatch post, used to detect dispatcher changes between two collections.
  */
 final class DispatchPostUpdateHolder {
 
@@ -52,6 +52,13 @@ final class DispatchPostUpdateHolder {
     this.dispatcher = this.fieldGroup.createNullableField();
   }
 
+  /**
+   * Creates the secondary key of a dispatch post in the dispatch post cache.
+   *
+   * @param serverId  the id of the server on which the dispatch post is located.
+   * @param foreignId the SimRail id of the dispatch post.
+   * @return the secondary key of the dispatch post in the dispatch post cache.
+   */
   public static @NonNull String createSecondaryCacheKey(@NonNull String serverId, @NonNull String foreignId) {
     return serverId + '_' + foreignId;
   }

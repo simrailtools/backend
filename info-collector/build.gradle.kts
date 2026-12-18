@@ -22,41 +22,28 @@
  * SOFTWARE.
  */
 
+plugins {
+  id("sit.spring-boot-conventions")
+}
+
 dependencies {
   implementation(projects.common)
+  implementation(projects.database)
   implementation(projects.externalApiClient)
 
-  implementation(libs.nats)
-  implementation(libs.redisson)
-  implementation(libs.feignCore)
-  implementation(libs.protobufJava)
   implementation("org.postgresql:postgresql")
   implementation("org.flywaydb:flyway-database-postgresql")
   implementation("io.micrometer:micrometer-registry-prometheus")
 
-  implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("org.springframework.boot:spring-boot-starter-jooq")
+  implementation("org.springframework.boot:spring-boot-starter-webmvc")
   implementation("org.springframework.boot:spring-boot-starter-flyway")
   implementation("org.springframework.boot:spring-boot-starter-actuator")
-  implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+  implementation("org.springframework.boot:spring-boot-starter-restclient")
 
   developmentOnly("org.springframework.boot:spring-boot-devtools")
-  annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
-}
 
-tasks.withType<ProcessResources> {
-  from(project.isolated.rootProject.projectDirectory.dir(".flyway")) {
-    into("db/migration")
-    include("*.sql")
-  }
-}
-
-// From StackOverflow: https://stackoverflow.com/a/53087407
-tasks.register<Copy>("buildForDocker") {
-  from(tasks.getByName("bootJar"))
-  into(layout.buildDirectory.dir("libs/docker"))
-
-  val projectVersion = version.toString()
-  rename { fileName ->
-    fileName.replace("-$projectVersion", "")
-  }
+  testImplementation(libs.wiremockSpringBoot)
+  testImplementation("org.springframework.boot:spring-boot-testcontainers")
+  testImplementation("org.testcontainers:testcontainers-postgresql")
 }

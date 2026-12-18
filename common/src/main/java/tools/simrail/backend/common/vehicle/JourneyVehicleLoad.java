@@ -61,10 +61,10 @@ public enum JourneyVehicleLoad {
    * @return the vehicle load constant corresponding to the given load name.
    */
   public static @NonNull JourneyVehicleLoad mapApiLoadType(@NonNull String apiLoadName) {
-    return switch (apiLoadName) {
+    return switch (apiLoadName.strip()) {
       // 412W
       case "Tie" -> TIE;
-      case "T_beam" -> T_BEAM;
+      case "T_beam", "T-beam" -> T_BEAM;
       case "Tree_trunk" -> TREE_TRUNK;
       case "Wooden_beam" -> WOODEN_BEAM;
       case "Sheet_metal" -> METAL_SHEET;
@@ -86,8 +86,8 @@ public enum JourneyVehicleLoad {
       // 406Ra
       case "Petrol" -> PETROL;
       case "Ethanol" -> ETHANOL;
-      case "CrudeOil" -> CRUDE_OIL;
-      case "HeatingOil" -> HEATING_OIL;
+      case "CrudeOil", "Crude_Oil" -> CRUDE_OIL;
+      case "HeatingOil", "Heating_Oil" -> HEATING_OIL;
 
       // 412W_v4
       case "Coal" -> COAL;

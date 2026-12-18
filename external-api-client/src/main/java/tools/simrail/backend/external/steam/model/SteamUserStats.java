@@ -24,85 +24,57 @@
 
 package tools.simrail.backend.external.steam.model;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NonNull;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SteamUserStats {
-
-  /**
-   * The steam id of the user to whom the stats belong.
-   */
-  @JsonProperty("steamID")
-  private String userId;
-  /**
-   * The name of the requested game.
-   */
-  @JsonProperty("gameName")
-  private String gameName;
-
-  /**
-   * The stats of the user in the requested game.
-   */
-  @JsonProperty("stats")
-  private List<Stat> stats;
-  /**
-   * The achievements of the user in the requested game.
-   */
-  @JsonProperty("achievements")
-  private List<Achievement> achievements;
+/**
+ * The stats of a user in a game.
+ *
+ * @param userId       the steam id of the user to whom the stats belong.
+ * @param gameName     the name of the requested game.
+ * @param stats        the stats of the user in the requested game.
+ * @param achievements the achievements of the user in the requested game.
+ */
+public record SteamUserStats(
+  @JsonProperty("steamID") String userId,
+  @JsonProperty("gameName") String gameName,
+  @JsonProperty("stats") List<Stat> stats,
+  @JsonProperty("achievements") List<Achievement> achievements
+) {
 
   /**
    * A statistic about the requested player in the requested game.
+   *
+   * @param name  the name of the statistic.
+   * @param value the value of the statistic.
    */
-  @Data
-  @NoArgsConstructor
-  @AllArgsConstructor
-  public static final class Stat {
+  public record Stat(@JsonProperty("name") String name, @JsonProperty("value") int value) {
 
-    /**
-     * The name of the statistic.
-     */
-    @JsonProperty("name")
-    private String name;
-    /**
-     * The value of the statistic.
-     */
-    @JsonProperty("value")
-    private int value;
   }
 
   /**
    * An achievement that can be achieved in a game.
+   *
+   * @param name     the name of the achievement.
+   * @param achieved if the achievement was achieved by the user.
    */
-  @Data
-  @NoArgsConstructor
-  @AllArgsConstructor
-  public static final class Achievement {
+  public record Achievement(String name, boolean achieved) {
 
     /**
-     * The name of the achievement.
-     */
-    @JsonProperty("name")
-    private String name;
-    /**
-     * If the achievement was achieved by the user.
-     */
-    private boolean achieved;
-
-    /**
-     * Deserializes the achievement status of this achievement. For internal use only.
+     * Creates an achievement from the api representation, which encodes the achieved state as a number.
      *
-     * @param achieved the status of this achievement. Can be {@code 0} (not achieved) or {@code 1} (achieved).
+     * @param name     the name of the achievement.
+     * @param achieved the achieved state, {@code 1} if achieved, {@code 0} otherwise.
+     * @return the achievement created from the given api values.
      */
-    @JsonProperty("achieved")
-    public void deserializeAchieved(int achieved) {
-      this.achieved = achieved == 1;
+    @JsonCreator
+    public static @NonNull Achievement fromApi(
+      @JsonProperty("name") String name,
+      @JsonProperty("achieved") int achieved
+    ) {
+      return new Achievement(name, achieved == 1);
     }
   }
 }

@@ -26,9 +26,11 @@ package tools.simrail.backend.collector.server;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.jspecify.annotations.NonNull;
 
+/**
+ * Provides the servers that were found during the last server collection.
+ */
 public interface SimRailServerService {
 
   /**
@@ -38,24 +40,6 @@ public interface SimRailServerService {
    */
   @NonNull
   List<SimRailServerDescriptor> getServers();
-
-  /**
-   * Finds a single server descriptor by the given internal identifier.
-   *
-   * @param id the internal identifier of the server to get.
-   * @return an optional holding the server descriptor with the given internal id if one exists.
-   */
-  @NonNull
-  Optional<SimRailServerDescriptor> findServerByIntId(@NonNull UUID id);
-
-  /**
-   * Finds a single server descriptor by the given SimRail identifier.
-   *
-   * @param id the SimRail identifier of the server to get.
-   * @return an optional holding the server descriptor with the given SimRail id if one exists.
-   */
-  @NonNull
-  Optional<SimRailServerDescriptor> findServerBySimRailId(@NonNull String id);
 
   /**
    * Finds a single server descriptor by the given server code.

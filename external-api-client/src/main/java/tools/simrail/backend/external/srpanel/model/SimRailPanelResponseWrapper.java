@@ -26,29 +26,20 @@ package tools.simrail.backend.external.srpanel.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelResponseWrapper<T> {
+/**
+ * The wrapper around all responses of the SimRail panel api.
+ *
+ * @param success    if the data was retrieved successfully.
+ * @param entryCount the amount of entries in the returned entry list, not returned by all endpoints.
+ * @param entries    the entries that were matching the given request.
+ * @param <T>        the type of the returned entries.
+ */
+public record SimRailPanelResponseWrapper<T>(
+  @JsonProperty("result") boolean success,
+  @JsonProperty("count") @Nullable Integer entryCount,
+  @JsonProperty("data") @Nullable List<T> entries
+) {
 
-  /**
-   * If the data was retrieved successfully.
-   */
-  @JsonProperty("result")
-  private boolean success;
-
-  /**
-   * The amount of entries in the returned entry array.
-   */
-  @JsonProperty("count")
-  private Integer entryCount;
-  /**
-   * The entries that were matching the given request.
-   */
-  @JsonProperty("data")
-  private List<T> entries;
 }

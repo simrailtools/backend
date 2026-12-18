@@ -26,80 +26,63 @@ package tools.simrail.backend.common.config;
 
 import java.time.Duration;
 import org.jspecify.annotations.NonNull;
-import org.redisson.Redisson;
-import org.redisson.api.RedissonClient;
-import org.redisson.codec.Kryo5Codec;
-import org.redisson.config.Config;
-import org.redisson.config.ConstantDelay;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import tools.simrail.backend.common.cache.DataCache;
 import tools.simrail.backend.common.proto.EventBusProto;
 
 /**
- * Configures everything related to data caching.
+ * Configures the data caches that are shared between the collector and the api.
  */
-@Configuration
-public class CommonDataCacheConfiguration {
+@Configuration(proxyBeanMethods = false)
+public final class CommonDataCacheConfiguration {
 
-  @Bean(destroyMethod = "shutdown")
-  public @NonNull RedissonClient createRedissonClient(
-    @Value("${sit.valkey.url}") String valkeyUrl,
-    @Value("${sit.valkey.db-index:0}") int databaseIndex
-  ) {
-    var config = new Config()
-      .setTcpNoDelay(true)
-      .setCodec(new Kryo5Codec());
-    config.useSingleServer()
-      .setAddress(valkeyUrl)
-      .setDatabase(databaseIndex)
-      // pool options
-      .setConnectionPoolSize(64)
-      .setConnectionMinimumIdleSize(10)
-      .setSubscriptionConnectionPoolSize(0)
-      .setSubscriptionConnectionMinimumIdleSize(0)
-      // timeouts & retries
-      .setTimeout(5000)
-      .setRetryAttempts(2)
-      .setConnectTimeout(5000)
-      .setIdleConnectionTimeout(30_000)
-      .setPingConnectionInterval(10_000)
-      .setRetryDelay(new ConstantDelay(Duration.ofSeconds(1)))
-      .setReconnectionDelay(new ConstantDelay(Duration.ofSeconds(1)));
-    return Redisson.create(config);
-  }
-
+  /**
+   * The cache for the realtime data of the active journeys.
+   */
   @Bean(name = "journey_realtime_cache")
-  public @NonNull DataCache<EventBusProto.JourneyUpdateFrame> journeyDataCache(@NonNull RedissonClient redisson) {
+  public @NonNull DataCache<EventBusProto.JourneyUpdateFrame> journeyDataCache(
+    @NonNull ReactiveRedisConnectionFactory connectionFactory
+  ) {
     return new DataCache<>(
       "journey_realtime_cache",
       Duration.ofHours(6),
-      redisson,
+      connectionFactory,
       EventBusProto.JourneyUpdateFrame.parser(),
       data -> data.getBaseData().getTimestamp(),
       data -> data.getIds().getDataId(),
       data -> data.getIds().getForeignId());
   }
 
+  /**
+   * The cache for the data of the online servers.
+   */
   @Bean(name = "server_data_cache")
-  public @NonNull DataCache<EventBusProto.ServerUpdateFrame> serverDataCache(@NonNull RedissonClient redisson) {
+  public @NonNull DataCache<EventBusProto.ServerUpdateFrame> serverDataCache(
+    @NonNull ReactiveRedisConnectionFactory connectionFactory
+  ) {
     return new DataCache<>(
       "server_data_cache",
       Duration.ofHours(12),
-      redisson,
+      connectionFactory,
       EventBusProto.ServerUpdateFrame.parser(),
       data -> data.getBaseData().getTimestamp(),
       data -> data.getIds().getDataId(),
       data -> data.getIds().getForeignId());
   }
 
+  /**
+   * The cache for the data of the dispatch posts.
+   */
   @Bean(name = "dispatch_post_cache")
-  public @NonNull DataCache<EventBusProto.DispatchPostUpdateFrame> postDataCache(@NonNull RedissonClient redisson) {
+  public @NonNull DataCache<EventBusProto.DispatchPostUpdateFrame> postDataCache(
+    @NonNull ReactiveRedisConnectionFactory connectionFactory
+  ) {
     return new DataCache<>(
       "dispatch_post_cache",
       Duration.ofHours(12),
-      redisson,
+      connectionFactory,
       EventBusProto.DispatchPostUpdateFrame.parser(),
       data -> data.getBaseData().getTimestamp(),
       data -> data.getIds().getDataId(),

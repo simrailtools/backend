@@ -24,43 +24,23 @@
 
 package tools.simrail.backend.common.vehicle;
 
-import java.util.Comparator;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class JourneyVehicle {
+/**
+ * A single vehicle in the vehicle sequence of a journey.
+ *
+ * @param indexInSequence the index of the vehicle in the vehicle sequence, starting at 0.
+ * @param railcarId       the id of the railcar that is used for the vehicle.
+ * @param loadWeight      the weight of the load, null if the vehicle has no load.
+ * @param load            the load of the vehicle, null if the vehicle has no load.
+ */
+public record JourneyVehicle(
+  int indexInSequence,
+  @NonNull UUID railcarId,
+  @Nullable Integer loadWeight,
+  @Nullable JourneyVehicleLoad load
+) {
 
-  /**
-   * Comparator to compare the index of the vehicle in the sequence, ascending.
-   */
-  public static final Comparator<JourneyVehicle> BY_SEQUENCE_INDEX_COMPARATOR =
-    Comparator.comparingInt(JourneyVehicle::getIndexInSequence);
-
-  /**
-   * The index where this vehicle is located in the vehicle sequence.
-   */
-  private int indexInSequence;
-  /**
-   * The id of the railcar that is associated with this vehicle.
-   */
-  @NonNull
-  private UUID railcarId;
-
-  /**
-   * The weight of the load, null if no load is provided for the vehicle.
-   */
-  @Nullable
-  private Integer loadWeight;
-  /**
-   * The load of the vehicle, null if no load is provided for the vehicle.
-   */
-  @Nullable
-  private JourneyVehicleLoad load;
 }

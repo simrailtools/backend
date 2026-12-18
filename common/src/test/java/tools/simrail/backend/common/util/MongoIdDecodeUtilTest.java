@@ -27,12 +27,12 @@ package tools.simrail.backend.common.util;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-public class MongoIdDecodeUtilTest {
+class MongoIdDecodeUtilTest {
 
   static Stream<Arguments> mongoIdSource() {
     return Stream.of(
@@ -48,6 +48,6 @@ public class MongoIdDecodeUtilTest {
   @MethodSource("mongoIdSource")
   void testMongoIdDecode(String mongoId, OffsetDateTime expectedDate) {
     var parsedDate = MongoIdDecodeUtil.parseMongoId(mongoId);
-    Assertions.assertEquals(expectedDate.toInstant(), parsedDate);
+    Assertions.assertThat(parsedDate).isEqualTo(expectedDate.toInstant());
   }
 }

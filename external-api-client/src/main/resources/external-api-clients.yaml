@@ -1,0 +1,33 @@
+spring:
+  http:
+    serviceclient:
+      simrail-panel:
+        base-url: 'https://panel.simrail.eu:8084'
+        connect-timeout: 10s
+        read-timeout: 15s
+      simrail-aws:
+        base-url: 'https://api.simrail.eu:8082'
+        connect-timeout: 10s
+        read-timeout: 2m
+      simrail-aws-content:
+        base-url: 'https://api.simrail.eu:8083'
+        connect-timeout: 10s
+        read-timeout: 30s
+      steam:
+        base-url: 'https://api.steampowered.com'
+        connect-timeout: 10s
+        read-timeout: 15s
+      playerdb:
+        base-url: 'https://playerdb.co'
+        connect-timeout: 10s
+        read-timeout: 15s
+        default-header:
+          '[User-Agent]': '${sit.playerdb.user-agent:SimRailInformationTools Backend}'
+      brouter:
+        base-url: '${sit.brouter.url:https://brouter.simrail.tools}'
+        connect-timeout: 10s
+        read-timeout: 30s
+      simkol:
+        base-url: 'https://webhost.simkol.pl'
+        connect-timeout: 10s
+        read-timeout: 30s

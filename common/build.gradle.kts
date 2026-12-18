@@ -23,32 +23,23 @@
  */
 
 plugins {
-  alias(libs.plugins.protobuf)
+  `java-library`
+  id("sit.quality-conventions")
+  id("sit.protobuf-conventions")
 }
 
 dependencies {
-  implementation(libs.jts)
-  implementation(libs.nats)
-  implementation(libs.redisson)
-  implementation(libs.protobufJava)
+  api(libs.nats)
+  api(libs.jts)
+  api("org.springframework.boot:spring-boot-starter-data-redis")
+
   implementation("io.micrometer:micrometer-core")
-  implementation("org.latencyutils:LatencyUtils:2.0.3") // temp workaround for https://github.com/micrometer-metrics/micrometer/issues/7815
-
-  implementation("org.springframework.boot:spring-boot-starter-web")
-  implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-  testImplementation("org.springframework.boot:spring-boot-starter-test")
-
-  // include protobuf files from <project root>/.proto folder
-  protobuf(project.isolated.rootProject.projectDirectory.files(".proto"))
+  implementation("tools.jackson.core:jackson-databind")
+  implementation("org.springframework.boot:spring-boot-starter-webmvc")
 }
 
-protobuf {
-  protoc {
-    artifact = "com.google.protobuf:protoc:${libs.versions.protobufJava.get()}"
-  }
-}
-
-tasks.withType<ProcessResources> {
+// the static data files (points, railcars, signals, ...) live in the .data directory in the project root
+tasks.withType<ProcessResources>().configureEach {
   from(project.isolated.rootProject.projectDirectory.dir(".data")) {
     into("data")
     include("*.json", "*.json5")

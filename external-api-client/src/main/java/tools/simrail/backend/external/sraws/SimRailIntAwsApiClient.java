@@ -24,17 +24,14 @@
 
 package tools.simrail.backend.external.sraws;
 
-import feign.Param;
-import feign.RequestLine;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.service.annotation.GetExchange;
 
+/**
+ * Client for the SimRail aws content api, which provides the images used in the game ui.
+ */
 public interface SimRailIntAwsApiClient {
-
-  static @NonNull SimRailIntAwsApiClient create() {
-    return FeignClientProvider.prepareFeignInstance()
-      .target(SimRailIntAwsApiClient.class, "https://api.simrail.eu:8083");
-  }
 
   /**
    * Get the thumbnail image (as png) of the train with the given type.
@@ -42,6 +39,6 @@ public interface SimRailIntAwsApiClient {
    * @param trainType the type of the train to get a thumbnail of.
    * @return the thumbnail for the train with the given type.
    */
-  @RequestLine("GET /Thumbnails/Locomotives/{type}.png")
-  byte[] getTrainThumbnail(@Param("type") String trainType);
+  @GetExchange("/Thumbnails/Locomotives/{type}.png")
+  byte[] getTrainThumbnail(@PathVariable("type") @NonNull String trainType);
 }

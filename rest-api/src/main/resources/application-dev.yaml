@@ -14,7 +14,7 @@ sit:
   nats:
     url: 'nats://stb:stb_very_secu1e_passw0rd@127.0.0.1:51802'
   valkey:
-    url: 'valkey://stb:stb_very_secu1e_passw0rd@127.0.0.1:51801'
+    url: 'redis://stb:stb_very_secu1e_passw0rd@127.0.0.1:51801'
   playerdb:
     user-agent: 'SimRailInformationTools Backend (Local Dev)'
 

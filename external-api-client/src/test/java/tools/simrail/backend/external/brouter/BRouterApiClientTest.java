@@ -24,32 +24,36 @@
 
 package tools.simrail.backend.external.brouter;
 
+import com.github.tomakehurst.wiremock.client.WireMock;
 import java.util.List;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import tools.simrail.backend.external.brouter.request.BRouterRouteRequest;
+import tools.simrail.backend.external.support.ExternalApiClientTest;
 
-public final class BRouterApiClientTest {
+class BRouterApiClientTest extends ExternalApiClientTest {
+
+  @Autowired
+  private BRouterApiClient client;
 
   @Test
-  void testRouting() {
-    var client = BRouterApiClient.create("https://brouter.simrail.tools");
-    var jsonMapper = JsonMapper.builder().build();
-    var waypoints = List.of(
-      new BRouterRouteRequest.GeoPosition(50.481008999348, 19.4231231),
-      new BRouterRouteRequest.GeoPosition(50.5844056993271, 19.467981),
-      new BRouterRouteRequest.GeoPosition(50.7348405992977, 19.8195589),
-      new BRouterRouteRequest.GeoPosition(50.8009137992852, 19.9048019),
-      new BRouterRouteRequest.GeoPosition(50.856394699275, 19.9460452),
-      new BRouterRouteRequest.GeoPosition(51.1001588992325, 20.0686251));
-    var routeRequest = BRouterRouteRequest.create()
-      .withProfile("rail")
-      .withPositions(waypoints)
-      .withOutputFormat(BRouterRouteRequest.OutputFormat.GEOJSON);
-    var data = Assertions.assertDoesNotThrow(() -> client.route(routeRequest));
-    var parsed = Assertions.assertDoesNotThrow(() -> jsonMapper.readTree(data));
-    Assertions.assertEquals("FeatureCollection", parsed.path("type").asString());
-    Assertions.assertTrue(parsed.has("features"));
+  void routeRequestIsSentAsQueryParameters() {
+    this.upstream.stubFor(WireMock.get(WireMock.urlPathEqualTo("/brouter"))
+      .withQueryParam("lonlats", WireMock.equalTo("19.4231231,50.481008999348|19.467981,50.5844056993271"))
+      .withQueryParam("profile", WireMock.equalTo("rail"))
+      .withQueryParam("alternativeidx", WireMock.equalTo("1"))
+      .withQueryParam("format", WireMock.equalTo("geojson"))
+      .willReturn(WireMock.okJson("{\"type\": \"FeatureCollection\", \"features\": []}")));
+    var request = new BRouterRouteRequest(
+      List.of(
+        new BRouterRouteRequest.GeoPosition(50.481008999348, 19.4231231),
+        new BRouterRouteRequest.GeoPosition(50.5844056993271, 19.467981)),
+      "rail",
+      BRouterRouteRequest.AlternativeMode.FIRST_ALTERNATIVE,
+      BRouterRouteRequest.OutputFormat.GEOJSON);
+
+    var route = this.client.route(request);
+    Assertions.assertThat(route).isEqualTo("{\"type\": \"FeatureCollection\", \"features\": []}");
   }
 }

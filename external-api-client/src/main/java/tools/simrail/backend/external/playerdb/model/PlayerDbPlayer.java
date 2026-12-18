@@ -25,42 +25,34 @@
 package tools.simrail.backend.external.playerdb.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.node.ObjectNode;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class PlayerDbPlayer {
-
-  /**
-   * The platform-specific id of the player.
-   */
-  @JsonProperty("id")
-  private String id;
-  /**
-   * The display name of the player.
-   */
-  @JsonProperty("username")
-  private String username;
-  /**
-   * The url to the player avatar image.
-   */
-  @JsonProperty("avatar")
-  private String avatarUrl;
-
-  /**
-   * Additional metadata returned by the api.
-   */
-  @JsonProperty("meta")
-  private ObjectNode metadata;
+/**
+ * The data of a player returned by the PlayerDB api.
+ *
+ * @param id        the platform-specific id of the player.
+ * @param username  the display name of the player.
+ * @param avatarUrl the url to the player avatar image.
+ * @param metadata  additional, platform-specific metadata returned by the api.
+ */
+public record PlayerDbPlayer(
+  @JsonProperty("id") String id,
+  @JsonProperty("username") String username,
+  @JsonProperty("avatar") @Nullable String avatarUrl,
+  @JsonProperty("meta") @Nullable ObjectNode metadata
+) {
 
   /**
    * Wrapper object returned by the api around the actual player data.
+   *
+   * @param player the data of the player, null if the player could not be resolved.
+   * @param status the status returned by the api, not present on all responses.
    */
-  public record Wrapper(@JsonProperty("player") PlayerDbPlayer player, @JsonProperty("status") Integer status) {
+  public record Wrapper(
+    @JsonProperty("player") @Nullable PlayerDbPlayer player,
+    @JsonProperty("status") @Nullable Integer status
+  ) {
 
   }
 }

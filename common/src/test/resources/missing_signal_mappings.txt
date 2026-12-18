@@ -23,7 +23,6 @@ Szczecin Dąbie
 Myszków Światowit
 Sucha Beskidzka Zamek
 Chorzów Batory
-Nałęczów
 Choszczno
 Kielce
 Ostrów Wielkopolski
@@ -44,7 +43,6 @@ Ruda Chebzie
 Jędrzejów
 Wolica
 Częstochowa Raków
-Lublin
 Wołomin
 Gdańsk Główny
 Łochów
@@ -79,7 +77,6 @@ Sobków
 Jelenia Góra
 Kamieńsk
 Katowice Piotrowice
-Lublin Zachodni
 Rybnik
 Chałupki
 Malbork
@@ -121,7 +118,6 @@ Myszków Nowa Wieś
 Zaosie
 Łapy
 Białystok
-Puławy Miasto
 Katowice Załęże
 Przysucha
 Włoszczowa
@@ -173,7 +169,6 @@ Poznań Dębina
 Czachówek Górny
 Zabierzów Rząska
 Płochocin
-Lublin Główny
 Józefin
 Kielce Główne
 Nowe Skalmierzyce
@@ -221,7 +216,6 @@ Sulejówek
 Kraków Mydlniki Wapiennik
 Wrzosów
 Dąbrówka Zabłotnia
-Puławy
 Podbór
 Mysłowice
 Widzów Teklinów
@@ -278,3 +272,69 @@ Wien Westbahnhof
 Tarnów
 Hranice na Moravě
 Staré Město u Uher. Hradiště
+Kutno Azory
+Aleksandrów Kujawski
+Bednary
+Berezów
+Bohumín
+Boksycka
+Brody Iłżeckie
+Bydgoszcz Główna
+Bydgoszcz Leśna
+Frankfurt (Oder)
+Goleniów
+Kielce Piaski
+Kostomłoty
+Kunów
+Laskowice Pomorskie
+Marcinków
+Międzyzdroje
+Ostrowiec Świętokrzyski
+Pardubice Hlavní Nádraží
+Płock
+Skarżysko Kościelne
+Skarżysko Zachodnie
+Smętowo
+Solec Kujawski
+Starachowice
+Starachowice Michałów
+Starachowice Wschodnie
+Staré Město u Uherského Hradiště
+Staw Kunowski
+Styków Iłżecki
+Suchedniów Północny
+Teresin Niepokalanów
+Tumlin
+Wien Hauptbahnhof
+Wąchock
+Włocławek
+Zagnańsk
+Zbąszynek
+Łączna
+Świnoujście
+Antoniówka
+Borowina
+Bąkowiec
+Garbatka-Letnisko
+Grabów Szlachecki
+Groszowice Wrzosów
+Hordzieżka
+Jedlnia Kościelna
+Jedlnia-Letnisko
+Krzywda
+Leopoldów
+Maksymilianowo
+Okrzeja
+Otwock
+Pilawa
+Pionki
+Radom Wschodni
+Rajec Poduchowny
+Ryki
+Sarnów
+Sobolew
+Łuków
+Łuków Łapiguz
+Żytkowice
+Jędzrzejów
+Skarżysko Kamienna

@@ -48,7 +48,7 @@ public final class UserFactory {
       throw new IllegalArgumentException("Params size must be a power of 2");
     }
 
-    for (int index = 0; index < params.length; index += 2) {
+    for (var index = 0; index < params.length; index += 2) {
       var platform = (EventBusProto.UserPlatform) params[index];
       var userId = (String) params[index + 1];
       if (userId != null && !userId.equals("null")) {

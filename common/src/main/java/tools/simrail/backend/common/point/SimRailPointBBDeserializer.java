@@ -31,7 +31,6 @@ import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.NumericNode;
 import tools.simrail.backend.common.util.GeoUtil;
 
 /**
@@ -48,9 +47,9 @@ final class SimRailPointBBDeserializer extends ValueDeserializer<OptimizedBoundi
     var polyInputCount = polyInput.size();
     var polyCoordinates = new Coordinate[polyInputCount];
     for (var index = 0; index < polyInputCount; index++) {
-      var pointNode = (ArrayNode) polyInput.get(index);
-      var longitudeNode = (NumericNode) pointNode.get(0);
-      var latitudeNode = (NumericNode) pointNode.get(1);
+      var pointNode = polyInput.get(index);
+      var longitudeNode = pointNode.get(0);
+      var latitudeNode = pointNode.get(1);
       polyCoordinates[index] = new Coordinate(longitudeNode.doubleValue(), latitudeNode.doubleValue());
     }
 

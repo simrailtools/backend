@@ -27,117 +27,55 @@ package tools.simrail.backend.external.srpanel.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Full information about a train that is driving on a server.
+ *
+ * @param id                     the unique identifier of the train. This is a mongo object identifier.
+ * @param runId                  the id of the train run.
+ * @param serverCode             the server code on which the train is running.
+ * @param name                   the name of the train.
+ * @param number                 the number of the train.
+ * @param departureStationName   the station where the journey initially departs.
+ * @param destinationStationName the station where the journey terminates.
+ * @param vehicles               the vehicles of the train, the locomotive first, followed by the wagons (in order).
+ * @param detailData             detailed information about the current train state.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelTrain {
-
-  /**
-   * The unique identifier of the train. This is a mongo object identifier.
-   */
-  @JsonProperty("id")
-  private String id;
-  /**
-   * The id of the train run.
-   */
-  @JsonProperty("RunId")
-  private UUID runId;
-  /**
-   * The server code on which the train is running.
-   */
-  @JsonProperty("ServerCode")
-  private String serverCode;
-
-  /**
-   * The name of the train.
-   */
-  @JsonProperty("TrainName")
-  private String name;
-  /**
-   * The number of the train.
-   */
-  @JsonProperty("TrainNoLocal")
-  private String number;
-
-  /**
-   * The station where the journey initially departs.
-   */
-  @JsonProperty("StartStation")
-  private String departureStationName;
-  /**
-   * The station where the journey terminates.
-   */
-  @JsonProperty("EndStation")
-  private String destinationStationName;
-
-  /**
-   * The vehicles that build up the train. The first entry is the locomotive, followed by the wagons (in order).
-   */
-  @JsonProperty("Vehicles")
-  private List<String> vehicles;
-
-  /**
-   * Detailed information about the current train state.
-   */
-  @JsonProperty("TrainData")
-  private DetailData detailData;
+public record SimRailPanelTrain(
+  @JsonProperty("id") String id,
+  @JsonProperty("RunId") UUID runId,
+  @JsonProperty("ServerCode") String serverCode,
+  @JsonProperty("TrainName") String name,
+  @JsonProperty("TrainNoLocal") String number,
+  @JsonProperty("StartStation") String departureStationName,
+  @JsonProperty("EndStation") String destinationStationName,
+  @JsonProperty("Vehicles") List<String> vehicles,
+  @JsonProperty("TrainData") DetailData detailData
+) {
 
   /**
    * Detailed data about the train.
+   *
+   * @param driverSteamId      the steam id of the player that is controlling the train, possibly null.
+   * @param driverXboxId       the xbox id of the player that is controlling the train, possibly null.
+   * @param currentSpeed       the current speed of the train.
+   * @param positionLatitude   the latitude of the train position. Can be null in rare cases.
+   * @param positionLongitude  the longitude of the train position. Can be null in rare cases.
+   * @param nextSignalId       the id of the signal in front of the train. Can be null if more than 5 km away.
+   * @param nextSignalSpeed    the allowed maximum speed that is shown by the next signal.
+   * @param nextSignalDistance the distance to the next signal. Can be null in rare cases.
    */
-  @Data
-  @NoArgsConstructor
-  @AllArgsConstructor
-  public static final class DetailData {
+  public record DetailData(
+    @JsonProperty("ControlledBySteamID") @Nullable String driverSteamId,
+    @JsonProperty("ControlledByXboxID") @Nullable String driverXboxId,
+    @JsonProperty("Velocity") double currentSpeed,
+    @JsonProperty("Latititute") @Nullable Double positionLatitude,
+    @JsonProperty("Longitute") @Nullable Double positionLongitude,
+    @JsonProperty("SignalInFront") @Nullable String nextSignalId,
+    @JsonProperty("SignalInFrontSpeed") short nextSignalSpeed,
+    @JsonProperty("DistanceToSignalInFront") @Nullable Double nextSignalDistance
+  ) {
 
-    /**
-     * The steam id of the player that is controlling the train, possibly null.
-     */
-    @JsonProperty("ControlledBySteamID")
-    private String driverSteamId;
-    /**
-     * The xbox id of the player that is controlling the train, possibly null.
-     */
-    @JsonProperty("ControlledByXboxID")
-    private String diverXBoxId;
-
-    /**
-     * The current speed of the train.
-     */
-    @JsonProperty("Velocity")
-    private double currentSpeed;
-    /**
-     * The latitude of the train position. Can be null in rare cases.
-     */
-    @JsonProperty("Latititute")
-    private Double positionLatitude;
-    /**
-     * The longitude of the train position. Can be null in rare cases.
-     */
-    @JsonProperty("Longitute")
-    private Double positionLongitude;
-
-    /**
-     * The id of the signal in front of the train. Can be null if >5 km away.
-     */
-    @JsonProperty("SignalInFront")
-    private String nextSignalId;
-    /**
-     * The allowed maximum speed that is shown by the next signal.
-     */
-    @JsonProperty("SignalInFrontSpeed")
-    private short nextSignalSpeed;
-    /**
-     * The distance to the next signal. Can be null in rare cases.
-     */
-    @JsonProperty("DistanceToSignalInFront")
-    private Double nextSignalDistance;
   }
 }

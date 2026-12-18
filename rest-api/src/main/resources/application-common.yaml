@@ -1,8 +1,10 @@
-sit:
-  brouter:
-    url: 'https://brouter.simrail.tools'
+info:
+  app:
+    version: '@project.version@'
 
 logging:
+  level:
+    org.jooq.Constants: OFF
   pattern:
     console: '%yellow(%date{dd.MM.yy HH:mm:ss}) [%highlight(%5p)] %cyan(%-40.40logger{0})[%magenta(%4.4line)]: %msg %ex%n'
 
@@ -16,42 +18,47 @@ server:
       enabled: false
 
 spring:
+  config:
+    import: 'classpath:external-api-clients.yaml'
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   sql:
     init:
       mode: never
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: none
+  flyway:
+    enabled: false
+  jooq:
+    sql-dialect: postgres
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
-      minimum-idle: 5
-      maximum-pool-size: 50
-      connection-timeout: 15000
-  web:
-    error:
-      path: '/error'
-      include-exception: false
-      include-stacktrace: never
-      include-binding-errors: never
-      whitelabel:
-        enabled: false
+      minimum-idle: 1
+      maximum-pool-size: 20
+      connection-timeout: 5000
+  data:
+    redis:
+      url: ${sit.valkey.url}
+      database: ${sit.valkey.db-index:0}
   mvc:
     problemdetails:
       enabled: true
-
-springdoc:
-  disable-i18n: true
-  writer-with-default-pretty-printer: true
-  api-docs:
-    enabled: true
-    path: '/docs/openapi'
-    version: openapi_3_1
+    format:
+      date: iso
+      date-time: iso
+  web:
+    locale: en
+    locale-resolver: fixed
+    resources:
+      add-mappings: false
+    error:
+      path: '/error'
 
 management:
   server:
     port: 8085
+  health:
+    redis:
+      enabled: false
   prometheus:
     metrics:
       export:

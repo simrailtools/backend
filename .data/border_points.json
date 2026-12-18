@@ -44,7 +44,8 @@
     "name": "Dąbrowa Górnicza Towarowa",
     "point_names": [
       "Dąbrowa Górnicza Towarowa",
-      "Dąbrowa Górnicza Towarowa DTA"
+      "Dąbrowa Górnicza Towarowa DTA",
+      "Dąbrowa Górnicza Towarowa DTA R5"
     ]
   },
   {
@@ -149,7 +150,8 @@
       "Kraków Płaszów",
       "Kraków Płaszów R3-4",
       "Kr.Płaszów pzs KPA",
-      "Kraków Płaszów PZS KPA"
+      "Kraków Płaszów PZS KPA",
+      "Kraków Płaszów pzs KPA"
     ],
     "in_border_if_next": [
       "Kraków Główny"
@@ -246,25 +248,9 @@
     ]
   },
   {
-    "name": "Łowicz Główny",
-    "point_names": [
-      "Łowicz Główny",
-      "Łowicz Główny PZS R1",
-      "Łowicz Główny PZS R12",
-      "Łowicz Główny PZS R24-R31"
-    ]
-  },
-  {
     "name": "Bednary",
     "point_names": [
       "Bednary"
-    ]
-  },
-  {
-    "name": "Stara Wieś koło Kutna",
-    "point_names": [
-      "Stara Wieś",
-      "Stara Wieś koło Kutna"
     ]
   },
   {
@@ -277,6 +263,61 @@
     "name": "Krzewie",
     "point_names": [
       "Krzewie"
+    ]
+  },
+  {
+    "name": "Stawy",
+    "point_names": [
+      "Stawy"
+    ]
+  },
+  {
+    "name": "Życzyn",
+    "point_names": [
+      "Życzyn"
+    ]
+  },
+  {
+    "name": "Zajezierze koło Dęblina",
+    "point_names": [
+      "Zajezierze koło Dęblina"
+    ]
+  },
+  {
+    "name": "Lublin Zemborzyce",
+    "point_names": [
+      "Lublin Zemborzyce"
+    ]
+  },
+  {
+    "name": "Zadębie",
+    "point_names": [
+      "Zadębie"
+    ]
+  },
+  {
+    "name": "Rejowiec Południowy",
+    "point_names": [
+      "Rejowiec Południowy"
+    ]
+  },
+  {
+    "name": "Lublin Tatary",
+    "point_names": [
+      "Lublin Tatary LTA",
+      "Lublin Tatary LTB"
+    ]
+  },
+  {
+    "name": "Chełm Wschodni",
+    "point_names": [
+      "Chełm Wschodni"
+    ]
+  },
+  {
+    "name": "Florek",
+    "point_names": [
+      "Florek"
     ]
   }
 ]

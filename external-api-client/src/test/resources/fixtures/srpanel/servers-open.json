@@ -1,0 +1,182 @@
+{
+  "result": true,
+  "data": [
+    {
+      "ServerCode": "cz1",
+      "ServerName": "CZ1 (Česky)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fe94cd089346098624eb3"
+    },
+    {
+      "ServerCode": "cz11",
+      "ServerName": "CZ11 (Česky)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6b1c0fc75a43b8ffa71a9c8e"
+    },
+    {
+      "ServerCode": "de1",
+      "ServerName": "DE1 (Deutsch) [KEINE EVENTS]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fc4ddb8d1724f7a1ce319"
+    },
+    {
+      "ServerCode": "de11",
+      "ServerName": "DE11 (Deutsch)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6b1c0fea5a43b8ffa71a9c90"
+    },
+    {
+      "ServerCode": "de2",
+      "ServerName": "DE2 (Deutsch)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "639cb856e6f263f8202b9e80"
+    },
+    {
+      "ServerCode": "de3",
+      "ServerName": "DE3 (Deutsch)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fc7c9b8d1724f7a1ce31d"
+    },
+    {
+      "ServerCode": "fr1",
+      "ServerName": "FR1 (Français)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fd331b8d1724f7a1ce321"
+    },
+    {
+      "ServerCode": "fr11",
+      "ServerName": "FR11 (Français)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6b1c0fb15a43b8ffa71a9c8c"
+    },
+    {
+      "ServerCode": "int1",
+      "ServerName": "INT1 (International, Europe) [NO EVENTS]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fec40d089346098624eb5"
+    },
+    {
+      "ServerCode": "int11",
+      "ServerName": "INT11 (International, Europe)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6b1c0f755a43b8ffa71a9c88"
+    },
+    {
+      "ServerCode": "int2",
+      "ServerName": "INT2 (International, Europe)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "643847bcd901b5c7554c7fa6"
+    },
+    {
+      "ServerCode": "int3",
+      "ServerName": "INT3 (International, North America)",
+      "ServerRegion": "North_America",
+      "IsActive": true,
+      "id": "638ff21fd089346098624eb9"
+    },
+    {
+      "ServerCode": "int4",
+      "ServerName": "INT4 (International, Europe)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638fd29ab8d1724f7a1ce31f"
+    },
+    {
+      "ServerCode": "int5",
+      "ServerName": "INT5 (International, Europe)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "639003edb3471b93caf0956e"
+    },
+    {
+      "ServerCode": "int6",
+      "ServerRegion": "Asia",
+      "ServerName": "INT6 (International, Asia)",
+      "IsActive": true,
+      "id": "6390db9a9401bed7d6409dbb"
+    },
+    {
+      "ServerCode": "int9",
+      "ServerName": "INT9 (TESTING & TRAINING SERVER) [No moderation]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6630d7ef1ccc5441615b3a2f"
+    },
+    {
+      "ServerCode": "ku1",
+      "ServerName": "KU1 SERVER LOAD TEST",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "682f91d7dbc9ceaf70407e7a"
+    },
+    {
+      "ServerCode": "pl1",
+      "ServerName": "PL1 (Polski) [Dla zaawansowanych]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638f46eb9f9ccb2211eb5d91"
+    },
+    {
+      "ServerCode": "pl11",
+      "ServerName": "PL11 (Polski)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6b1c0f975a43b8ffa71a9c8a"
+    },
+    {
+      "ServerCode": "pl2",
+      "ServerName": "PL2 (Polski)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "638f46c89f9ccb2211eb5d8f"
+    },
+    {
+      "ServerCode": "pl3",
+      "ServerName": "PL3 (Polski) [BEZ WYDARZEŃ]",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "63c2fcabcacd60ea3e93f9c5"
+    },
+    {
+      "ServerCode": "pl5",
+      "ServerName": "PL5 (Polski)",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "62d9bffbcd3eaddfa79b763a"
+    },
+    {
+      "ServerCode": "xbx1",
+      "ServerName": "Xbox Polski 1",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "6964f87ee1df5f6583d27cd6"
+    },
+    {
+      "ServerCode": "xbx2",
+      "ServerName": "Xbox International 1",
+      "ServerRegion": "Europe",
+      "IsActive": true,
+      "id": "696114311918a797a824a713"
+    },
+    {
+      "ServerCode": "xbx3-off",
+      "ServerName": "Xbox International 2",
+      "ServerRegion": "Europe",
+      "IsActive": false,
+      "id": "6964c9740f08a6472a4ad351"
+    }
+  ],
+  "count": 25,
+  "description": "Ok"
+}

@@ -24,9 +24,8 @@
 
 package tools.simrail.backend.collector.configuration;
 
-import io.micrometer.core.aop.CountedAspect;
-import io.micrometer.core.aop.TimedAspect;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -35,13 +34,14 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.simrail.backend.collector.server.SimRailServerService;
 import tools.simrail.backend.collector.util.PerServerGauge;
 
 /**
- * Configurations for metrics.
+ * Configurations for metrics. All meters of the collector are registered here and injected where they are used.
  */
-@Configuration
-public class MetricsConfiguration {
+@Configuration(proxyBeanMethods = false)
+public final class MetricsConfiguration {
 
   /**
    * Disables timer pause compensation.
@@ -52,23 +52,7 @@ public class MetricsConfiguration {
   }
 
   /**
-   * Aspect for intercepting methods annotated with timed.
-   */
-  @Bean
-  public @NonNull TimedAspect timedAspect(@NonNull MeterRegistry registry) {
-    return new TimedAspect(registry);
-  }
-
-  /**
-   * Aspect for intercepting methods annotated with counted.
-   */
-  @Bean
-  public @NonNull CountedAspect countedAspect(@NonNull MeterRegistry registry) {
-    return new CountedAspect(registry);
-  }
-
-  /**
-   * Metric displaying the number of rows that were deleted in the last database cleanup.
+   * Counter of the journeys that were deleted by the database retention.
    */
   @Bean("db_cleanup_deletions_total")
   public @NonNull Counter dbCleanupDeletionsTotalCounter(@NonNull MeterRegistry registry) {
@@ -78,7 +62,7 @@ public class MetricsConfiguration {
   }
 
   /**
-   * Timer for db cleanup runs.
+   * Timer for the database retention runs.
    */
   @Bean("db_cleanup_duration_seconds")
   public @NonNull Timer dbCleanupDurationTimer(@NonNull MeterRegistry registry) {
@@ -88,15 +72,38 @@ public class MetricsConfiguration {
   }
 
   /**
+   * Timer for the server collection runs.
+   */
+  @Bean("server_collect_seconds")
+  public @NonNull Timer serverCollectTimer(@NonNull MeterRegistry registry) {
+    return Timer.builder("server_collect_seconds")
+      .description("Elapsed time while collecting active server")
+      .register(registry);
+  }
+
+  /**
+   * Gauge for the number of active servers that were found during the last server collection.
+   */
+  @Bean("cached_active_servers")
+  public @NonNull Gauge cachedActiveServersGauge(
+    @NonNull MeterRegistry registry,
+    @NonNull SimRailServerService serverService
+  ) {
+    return Gauge.builder("cached_active_servers", serverService, service -> service.getServers().size())
+      .description("Number of cached active SimRail servers")
+      .register(registry);
+  }
+
+  /**
    * Gauge for the count of dispatch posts that were collected.
    */
-  @Bean("dispatch_post_collected_total")
-  public @NonNull PerServerGauge dispatchPostCollectedTotalCounter(@NonNull MeterRegistry registry) {
+  @Bean("dispatch_post_collected")
+  public @NonNull PerServerGauge dispatchPostCollectedGauge(@NonNull MeterRegistry registry) {
     return new PerServerGauge(
       registry,
-      "dispatch_post_collected_total",
+      "dispatch_post_collected",
       null,
-      "Total number of dispatch posts that were collected");
+      "Number of dispatch posts that were collected");
   }
 
   /**
@@ -112,13 +119,13 @@ public class MetricsConfiguration {
   /**
    * Gauge for the count of journeys that were marked as canceled.
    */
-  @Bean("journey_cancelled_marked_total")
-  public @NonNull PerServerGauge journeysMarkedAsCancelledCounter(@NonNull MeterRegistry registry) {
+  @Bean("journey_cancelled_marked")
+  public @NonNull PerServerGauge journeysMarkedAsCancelledGauge(@NonNull MeterRegistry registry) {
     return new PerServerGauge(
       registry,
-      "journey_cancelled_marked_total",
+      "journey_cancelled_marked",
       null,
-      "Total number of journeys that were marked as cancelled");
+      "Number of journeys that were marked as cancelled");
   }
 
   /**
@@ -134,13 +141,13 @@ public class MetricsConfiguration {
   /**
    * Gauge for the number of runs that were collected in the last timetable collection.
    */
-  @Bean("timetable_collected_runs_total")
-  public @NonNull PerServerGauge timetableCollectedRunsCounter(@NonNull MeterRegistry registry) {
+  @Bean("timetable_collected_runs")
+  public @NonNull PerServerGauge timetableCollectedRunsGauge(@NonNull MeterRegistry registry) {
     return new PerServerGauge(
       registry,
-      "timetable_collected_runs_total",
+      "timetable_collected_runs",
       null,
-      "Total number of train runs saved during timetable collection");
+      "Number of train runs saved during timetable collection");
   }
 
   /**
@@ -166,23 +173,13 @@ public class MetricsConfiguration {
   /**
    * Gauge for the count of journeys that were updated during train data collection.
    */
-  @Bean("active_journeys_updated_total")
-  public @NonNull PerServerGauge updatedActiveJourneysCounter(@NonNull MeterRegistry registry) {
+  @Bean("active_journeys_updated")
+  public @NonNull PerServerGauge updatedActiveJourneysGauge(@NonNull MeterRegistry registry) {
     return new PerServerGauge(
       registry,
-      "active_journeys_updated_total",
+      "active_journeys_updated",
       null,
-      "Total number of active journeys updated");
-  }
-
-  /**
-   * Timer for the time taken to collect the predicted vehicle compositions.
-   */
-  @Bean("predicted_vc_collect_duration")
-  public Meter.@NonNull MeterProvider<Timer> predictedCompositionCollectTimer(@NonNull MeterRegistry registry) {
-    return Timer.builder("predicted_vehicle_composition_collect_seconds")
-      .description("Elapsed seconds while collecting predicted vehicle compositions")
-      .withRegistry(registry);
+      "Number of active journeys updated");
   }
 
   /**

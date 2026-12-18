@@ -24,24 +24,22 @@
 
 package tools.simrail.backend.external.sraws;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import javax.imageio.ImageIO;
-import org.junit.jupiter.api.Assertions;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.simrail.backend.external.support.ExternalApiClientTest;
 
-public final class SimRailIntAwsApiClientTest {
+class SimRailIntAwsApiClientTest extends ExternalApiClientTest {
+
+  @Autowired
+  private SimRailIntAwsApiClient client;
 
   @Test
-  void testTrainThumbnail() throws IOException {
-    var client = SimRailIntAwsApiClient.create();
-    var et25Response = client.getTrainThumbnail("ET25-002");
-    try (var responseStream = new ByteArrayInputStream(et25Response)) {
-      var image = Assertions.assertDoesNotThrow(() -> ImageIO.read(responseStream));
-      Assertions.assertEquals(BufferedImage.TYPE_3BYTE_BGR, image.getType());
-      Assertions.assertEquals(720, image.getHeight());
-      Assertions.assertEquals(1699, image.getWidth());
-    }
+  void thumbnailIsReturnedAsBytes() {
+    var image = new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 1, 2, 3};
+    this.upstream.stubFor(WireMock.get("/Thumbnails/Locomotives/ET25-002.png")
+      .willReturn(WireMock.ok().withHeader("Content-Type", "image/png").withBody(image)));
+    Assertions.assertThat(this.client.getTrainThumbnail("ET25-002")).isEqualTo(image);
   }
 }

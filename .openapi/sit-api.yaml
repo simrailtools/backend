@@ -1,0 +1,1910 @@
+openapi: 3.1.0
+info:
+  title: SimRail Information Tools API
+  version: 3.0.0
+  description: |
+    Information about SimRail servers, journeys (train runs), boards, dispatch posts, points, railcars and users.
+
+    Conventions used by all routes:
+    - `vehicle` is a concrete vehicle in the composition of a journey, `railcar` is a vehicle type from the
+      `/sit-railcars` catalog. References to the catalog are called `railcarId`.
+    - Fields ending in `Time` are points in time. Times of the game (scheduled and realtime times of events) are in
+      the local time of the server and have no offset (`local-date-time`, for example `2026-12-18T14:30:00`). Real
+      points in time are always UTC (`date-time`).
+    - Lists are never null but empty. Optional objects are omitted instead of being null.
+    - Paginated routes accept `cursor` and `limit` and return `{ items, nextCursor }`. Pass the `nextCursor` of a
+      response as `cursor` to get the next page. There are no more items if `nextCursor` is missing.
+    - Errors are returned as RFC 9457 problem details (`application/problem+json`) with an error `code`.
+    - Journeys are kept for 14 days after their timetable was first collected.
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+servers:
+  - url: /
+    description: Current server.
+tags:
+  - name: journeys-v3
+    description: Journeys (train runs), their vehicles and their route.
+  - name: boards-v3
+    description: Arrival and departure boards of points.
+  - name: servers-v3
+    description: SimRail servers.
+  - name: dispatch-posts-v3
+    description: Dispatch posts of the servers.
+  - name: points-v3
+    description: Points (stations and stop places) of the map.
+  - name: railcars-v3
+    description: The catalog of railcars (vehicle types).
+  - name: users-v3
+    description: Details of players.
+paths:
+  /sit-journeys/v3/{id}:
+    get:
+      tags:
+        - journeys-v3
+      operationId: getJourney
+      summary: Get a journey
+      description: |
+        Returns the journey including all its events. The realtime information of the events (realtime time,
+        cancellation, realtime passenger stop) is derived from the confirmed events of the journey. Supports
+        conditional requests via `If-Modified-Since`.
+      parameters:
+        - $ref: '#/components/parameters/JourneyId'
+        - $ref: '#/components/parameters/IfModifiedSince'
+      responses:
+        '200':
+          description: The journey.
+          headers:
+            Last-Modified:
+              $ref: '#/components/headers/LastModified'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journey'
+        '304':
+          description: The journey was not modified since the given time.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-journeys/v3/batch:
+    post:
+      tags:
+        - journeys-v3
+      operationId: getJourneys
+      summary: Get multiple journeys
+      description: Returns the requested journeys. Unknown ids are ignored, the order of the response is unspecified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JourneyBatchRequest'
+      responses:
+        '200':
+          description: The journeys that were found.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Journey'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-journeys/v3/active:
+    get:
+      tags:
+        - journeys-v3
+      operationId: listActiveJourneys
+      summary: List the active journeys of a server
+      description: Returns all journeys that are currently driving on the given server, including their live data.
+      parameters:
+        - $ref: '#/components/parameters/ServerIdRequired'
+      responses:
+        '200':
+          description: The active journeys of the server.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActiveJourney'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-journeys/v3/search:
+    get:
+      tags:
+        - journeys-v3
+      operationId: searchJourneys
+      summary: Search journeys by their identity
+      description: |
+        Searches the journeys of a server by their train identity on the given date. Either `number` or `line` must
+        be given. Results are ordered by the scheduled time of their first event.
+      parameters:
+        - $ref: '#/components/parameters/ServerIdRequired'
+        - $ref: '#/components/parameters/Date'
+        - name: number
+          in: query
+          description: The number of the train, for example `14100`.
+          schema:
+            type: string
+            pattern: '^.{4,6}$'
+        - name: line
+          in: query
+          description: The line served by the train, for example `RE1`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 10
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/TransportTypes'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of matching journeys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneySummaryPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-journeys/v3/playable-entries:
+    get:
+      tags:
+        - journeys-v3
+      operationId: listPlayableEntries
+      summary: List journeys entering the playable area
+      description: |
+        Returns the journeys that enter the playable area of the map within the given time window. A journey can
+        enter the playable area multiple times, each entry is returned as a separate item. Results are ordered by the
+        scheduled time of the entry event.
+      parameters:
+        - $ref: '#/components/parameters/ServerIdRequired'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/TransportTypes'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of playable entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneyPlayableEntryPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-journeys/v3/search/by-vehicles:
+    get:
+      tags:
+        - journeys-v3
+      operationId: searchJourneysByVehicles
+      summary: Search journeys by their vehicles
+      description: |
+        Searches the journeys of a server on the given date whose vehicle composition contains all of the given
+        railcars. Results are ordered by the scheduled time of their first event.
+      parameters:
+        - $ref: '#/components/parameters/ServerIdRequired'
+        - $ref: '#/components/parameters/Date'
+        - name: railcarIds
+          in: query
+          required: true
+          description: The ids of the railcars that must all be part of the composition.
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 10
+            uniqueItems: true
+            items:
+              type: string
+              format: uuid
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/TransportTypes'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of matching journeys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JourneySummaryPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-journeys/v3/{id}/vehicles:
+    get:
+      tags:
+        - journeys-v3
+      operationId: getJourneyVehicles
+      summary: Get the vehicle composition of a journey
+      description: |
+        Returns the vehicle composition of the journey. Before the journey started, the composition is predicted from
+        earlier runs of the same train.
+      parameters:
+        - $ref: '#/components/parameters/JourneyId'
+      responses:
+        '200':
+          description: The vehicle composition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleSequence'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-journeys/v3/{id}/route:
+    get:
+      tags:
+        - journeys-v3
+      operationId: getJourneyRoute
+      summary: Get the route of a journey
+      description: Returns the route of the journey as GeoJSON feature collection.
+      parameters:
+        - $ref: '#/components/parameters/JourneyId'
+        - name: includeCancelled
+          in: query
+          description: If cancelled events should be part of the route.
+          schema:
+            type: boolean
+            default: false
+        - name: includeAdditional
+          in: query
+          description: If additional events should be part of the route.
+          schema:
+            type: boolean
+            default: false
+        - name: allowFallback
+          in: query
+          description: If a straight-line route between the points should be returned when no proper route is available.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: The route of the journey.
+          content:
+            application/geo+json:
+              schema:
+                $ref: '#/components/schemas/GeoJsonFeatureCollection'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-boards/v3/arrivals:
+    get:
+      tags:
+        - boards-v3
+      operationId: listArrivals
+      summary: List the arrivals at a point
+      description: |
+        Returns the arrivals at the point within the given time window. An entry is part of the board if either its
+        scheduled or its realtime time is within the window. The via events of an arrival are the events before the
+        point, ordered from the origin to the point.
+      parameters:
+        - $ref: '#/components/parameters/PointIdRequired'
+        - $ref: '#/components/parameters/ServerIdRequired'
+        - $ref: '#/components/parameters/BoardFrom'
+        - $ref: '#/components/parameters/BoardTo'
+        - $ref: '#/components/parameters/TransportTypes'
+        - $ref: '#/components/parameters/BoardSort'
+      responses:
+        '200':
+          description: The arrivals at the point.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BoardEntry'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-boards/v3/departures:
+    get:
+      tags:
+        - boards-v3
+      operationId: listDepartures
+      summary: List the departures at a point
+      description: |
+        Returns the departures at the point within the given time window. An entry is part of the board if either its
+        scheduled or its realtime time is within the window. The via events of a departure are the events after the
+        point, ordered from the point to the destination.
+      parameters:
+        - $ref: '#/components/parameters/PointIdRequired'
+        - $ref: '#/components/parameters/ServerIdRequired'
+        - $ref: '#/components/parameters/BoardFrom'
+        - $ref: '#/components/parameters/BoardTo'
+        - $ref: '#/components/parameters/TransportTypes'
+        - $ref: '#/components/parameters/BoardSort'
+      responses:
+        '200':
+          description: The departures at the point.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BoardEntry'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-servers/v3:
+    get:
+      tags:
+        - servers-v3
+      operationId: listServers
+      summary: List the servers
+      description: Returns all known servers. Deleted servers are only included if requested.
+      parameters:
+        - name: includeDeleted
+          in: query
+          description: If deleted servers should be included.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: The servers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Server'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-servers/v3/{id}:
+    get:
+      tags:
+        - servers-v3
+      operationId: getServer
+      summary: Get a server
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The id of the server.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Server'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-servers/v3/by-code/{code}:
+    get:
+      tags:
+        - servers-v3
+      operationId: getServerByCode
+      summary: Get a server by its code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: The code of the server, for example `de1`.
+          schema:
+            type: string
+            pattern: '^[a-z0-9]{2,10}$'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Server'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-dispatch-posts/v3:
+    get:
+      tags:
+        - dispatch-posts-v3
+      operationId: listDispatchPosts
+      summary: List dispatch posts
+      description: Returns the dispatch posts matching the given filters, ordered by their id.
+      parameters:
+        - $ref: '#/components/parameters/ServerIdOptional'
+        - name: pointId
+          in: query
+          description: Only return dispatch posts at the given point.
+          schema:
+            type: string
+            format: uuid
+        - name: difficulty
+          in: query
+          description: Only return dispatch posts with the given difficulty.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 5
+        - name: deleted
+          in: query
+          description: Only return deleted (true) or not deleted (false) dispatch posts. Both if omitted.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of dispatch posts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispatchPostPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-dispatch-posts/v3/{id}:
+    get:
+      tags:
+        - dispatch-posts-v3
+      operationId: getDispatchPost
+      summary: Get a dispatch post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The id of the dispatch post.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The dispatch post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispatchPost'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-points/v3:
+    get:
+      tags:
+        - points-v3
+      operationId: listPoints
+      summary: List points
+      description: Returns the points, ordered by their id. Supports conditional requests via `If-None-Match`.
+      parameters:
+        - $ref: '#/components/parameters/Countries'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: A page of points.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PointPage'
+        '304':
+          description: The points did not change.
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-points/v3/{id}:
+    get:
+      tags:
+        - points-v3
+      operationId: getPoint
+      summary: Get a point
+      description: Supports conditional requests via `If-None-Match`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The id of the point.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The point.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Point'
+        '304':
+          description: The point did not change.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-points/v3/batch:
+    post:
+      tags:
+        - points-v3
+      operationId: getPoints
+      summary: Get multiple points
+      description: Returns the requested points. Unknown ids are ignored, the order of the response is unspecified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBatchRequest'
+      responses:
+        '200':
+          description: The points that were found.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Point'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-points/v3/search:
+    get:
+      tags:
+        - points-v3
+      operationId: searchPoints
+      summary: Search points by name
+      description: |
+        Searches points by their name. Case, diacritics and punctuation are ignored. Results are ordered by relevance:
+        exact matches first, then prefix matches, matches at the start of a word, partial matches and finally similar
+        names.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: The search query.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 35
+        - $ref: '#/components/parameters/Countries'
+        - $ref: '#/components/parameters/SmallLimit'
+      responses:
+        '200':
+          description: The matching points, best match first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Point'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-points/v3/nearby:
+    get:
+      tags:
+        - points-v3
+      operationId: listNearbyPoints
+      summary: List points near a position
+      description: Returns the points within the given radius around the position, nearest first.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          description: The latitude of the position.
+          schema:
+            type: number
+            format: double
+            minimum: -90
+            maximum: 90
+        - name: lon
+          in: query
+          required: true
+          description: The longitude of the position.
+          schema:
+            type: number
+            format: double
+            minimum: -180
+            maximum: 180
+        - name: radius
+          in: query
+          description: The radius around the position in meters.
+          schema:
+            type: integer
+            format: int32
+            minimum: 100
+            maximum: 10000
+            default: 1000
+        - $ref: '#/components/parameters/Countries'
+        - $ref: '#/components/parameters/SmallLimit'
+      responses:
+        '200':
+          description: The points near the position, nearest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Point'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-railcars/v3:
+    get:
+      tags:
+        - railcars-v3
+      operationId: listRailcars
+      summary: List all railcars
+      description: Returns the full railcar catalog. Supports conditional requests via `If-None-Match`.
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: All railcars.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Railcar'
+        '304':
+          description: The catalog did not change.
+  /sit-railcars/v3/{id}:
+    get:
+      tags:
+        - railcars-v3
+      operationId: getRailcar
+      summary: Get a railcar
+      description: Supports conditional requests via `If-None-Match`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The id of the railcar.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: The railcar.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Railcar'
+        '304':
+          description: The railcar did not change.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-railcars/v3/by-simrail-id:
+    get:
+      tags:
+        - railcars-v3
+      operationId: getRailcarBySimRailId
+      summary: Get a railcar by its SimRail id
+      parameters:
+        - name: simRailId
+          in: query
+          required: true
+          description: The id that SimRail uses for the railcar, for example `Impuls/36wed-001`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: The railcar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Railcar'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /sit-railcars/v3/batch:
+    post:
+      tags:
+        - railcars-v3
+      operationId: getRailcars
+      summary: Get multiple railcars
+      description: Returns the requested railcars. Unknown ids are ignored, the order of the response is unspecified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBatchRequest'
+      responses:
+        '200':
+          description: The railcars that were found.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Railcar'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /sit-users/v3/batch:
+    post:
+      tags:
+        - users-v3
+      operationId: getUsers
+      summary: Get details of multiple users
+      description: |
+        Returns the details of the requested users from their platform (Steam or Xbox). Users that cannot be resolved
+        are ignored, the order of the response is unspecified.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserBatchRequest'
+      responses:
+        '200':
+          description: The details of the users that were found.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserDetails'
+        '400':
+          $ref: '#/components/responses/Error400'
+components:
+  parameters:
+    JourneyId:
+      name: id
+      in: path
+      required: true
+      description: The id of the journey.
+      schema:
+        type: string
+        format: uuid
+    PointIdRequired:
+      name: pointId
+      in: query
+      required: true
+      description: The id of the point.
+      schema:
+        type: string
+        format: uuid
+    ServerIdRequired:
+      name: serverId
+      in: query
+      required: true
+      description: The id of the server.
+      schema:
+        type: string
+        format: uuid
+    ServerIdOptional:
+      name: serverId
+      in: query
+      description: Only return results of the given server.
+      schema:
+        type: string
+        format: uuid
+    Date:
+      name: date
+      in: query
+      description: The date (in the local time of the server) to search on. Defaults to the current date of the server.
+      schema:
+        type: string
+        format: date
+    From:
+      name: from
+      in: query
+      description: The start of the time window (local server time, inclusive). Defaults to the current server time.
+      schema:
+        type: string
+        format: local-date-time
+    To:
+      name: to
+      in: query
+      description: |
+        The end of the time window (local server time, exclusive). Defaults to 30 minutes after `from`. Must be after
+        `from`, the window can be at most 1 day long.
+      schema:
+        type: string
+        format: local-date-time
+    BoardFrom:
+      name: from
+      in: query
+      description: |
+        The start of the time window (local server time, inclusive). Defaults to the current server time. Must be at
+        most 14 days in the past and 1 day in the future.
+      schema:
+        type: string
+        format: local-date-time
+    BoardTo:
+      name: to
+      in: query
+      description: |
+        The end of the time window (local server time, exclusive). Defaults to 30 minutes after `from`. The window can
+        be at most 6 hours long.
+      schema:
+        type: string
+        format: local-date-time
+    BoardSort:
+      name: sort
+      in: query
+      description: The time to sort the board entries by.
+      schema:
+        $ref: '#/components/schemas/BoardSort'
+    Category:
+      name: category
+      in: query
+      description: Only return journeys of the given train category, for example `ROJ`.
+      schema:
+        type: string
+        pattern: '^[A-Z]{3}$'
+    TransportTypes:
+      name: types
+      in: query
+      description: Only return journeys of the given transport types. All types if omitted.
+      style: form
+      explode: true
+      schema:
+        type: array
+        uniqueItems: true
+        items:
+          $ref: '#/components/schemas/JourneyTransportType'
+    Countries:
+      name: countries
+      in: query
+      description: Only return points in the given countries (ISO 3166-1 alpha-3 codes). All countries if omitted.
+      style: form
+      explode: true
+      schema:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+          pattern: '^[A-Z]{3}$'
+    Cursor:
+      name: cursor
+      in: query
+      description: The `nextCursor` of the previous page. Returns the first page if omitted.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+    Limit:
+      name: limit
+      in: query
+      description: The maximum number of items to return.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    SmallLimit:
+      name: limit
+      in: query
+      description: The maximum number of items to return.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 25
+        default: 10
+    IfModifiedSince:
+      name: If-Modified-Since
+      in: header
+      description: Only return the resource if it was modified after the given time (RFC 1123 date).
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: Only return the resource if its ETag does not match the given ETag.
+      schema:
+        type: string
+  headers:
+    LastModified:
+      description: The time when the resource was last modified (RFC 1123 date).
+      schema:
+        type: string
+    ETag:
+      description: The entity tag of the current version of the resource.
+      schema:
+        type: string
+  responses:
+    Error400:
+      description: Invalid request parameters or body.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Error404:
+      description: The requested resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+  schemas:
+    # ---------------------------------------------------------------------------------------------------------------
+    # shared
+    # ---------------------------------------------------------------------------------------------------------------
+    GeoPosition:
+      type: object
+      description: A position on the map.
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+    User:
+      type: object
+      description: A reference to a player on a platform.
+      required:
+        - id
+        - platform
+      properties:
+        id:
+          type: string
+          description: The id of the user on the platform (Steam id or Xbox user id).
+          minLength: 1
+          maxLength: 50
+        platform:
+          $ref: '#/components/schemas/UserPlatform'
+    UserPlatform:
+      type: string
+      description: The platform that a player plays on.
+      enum:
+        - STEAM
+        - XBOX
+    IdBatchRequest:
+      type: object
+      description: A request for multiple resources by their ids.
+      required:
+        - ids
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 250
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    # ---------------------------------------------------------------------------------------------------------------
+    # journeys
+    # ---------------------------------------------------------------------------------------------------------------
+    JourneyBatchRequest:
+      type: object
+      description: A request for multiple journeys by their ids.
+      required:
+        - ids
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    JourneyTransportType:
+      type: string
+      description: The type of transport of a journey.
+      enum:
+        - NATIONAL_EXPRESS_TRAIN
+        - INTER_NATIONAL_EXPRESS_TRAIN
+        - INTER_REGIONAL_EXPRESS_TRAIN
+        - INTER_REGIONAL_TRAIN
+        - REGIONAL_FAST_TRAIN
+        - REGIONAL_TRAIN
+        - ADDITIONAL_TRAIN
+        - MANEUVER_TRAIN
+        - EMPTY_TRANSFER_TRAIN
+        - INTER_NATIONAL_CARGO_TRAIN
+        - NATIONAL_CARGO_TRAIN
+        - MAINTENANCE_TRAIN
+    JourneyEventType:
+      type: string
+      description: The type of a journey event.
+      enum:
+        - ARRIVAL
+        - DEPARTURE
+    JourneyStopType:
+      type: string
+      description: |
+        The type of stop at an event. `NONE` if the train passes the point, `TECHNICAL` for a stop without passenger
+        change, `PASSENGER` for a stop with passenger change.
+      enum:
+        - NONE
+        - TECHNICAL
+        - PASSENGER
+    JourneyTimeType:
+      type: string
+      description: |
+        The precision of a realtime time. `SCHEDULE` if the time is the scheduled time, `PREDICTION` if the time is
+        predicted from the delay of the journey, `REAL` if the event was confirmed at that time.
+      enum:
+        - SCHEDULE
+        - PREDICTION
+        - REAL
+    JourneyTransport:
+      type: object
+      description: The identity of the train that drives a journey.
+      required:
+        - category
+        - number
+        - type
+      properties:
+        category:
+          type: string
+          description: The internal category of the train, for example `ROJ`.
+        categoryExternal:
+          type: string
+          description: The category shown to passengers. Omitted if it is the same as the internal category.
+        number:
+          type: string
+          description: The number of the train.
+        type:
+          $ref: '#/components/schemas/JourneyTransportType'
+        line:
+          type: string
+          description: The line served by the train. Omitted if the train serves no line.
+        label:
+          type: string
+          description: The label (name) of the train. Omitted if the train has no label.
+    PassengerStop:
+      type: object
+      description: The track and platform of a passenger stop.
+      required:
+        - track
+        - platform
+      properties:
+        track:
+          type: integer
+          format: int32
+          minimum: 1
+        platform:
+          type: integer
+          format: int32
+          minimum: 1
+    JourneyPoint:
+      type: object
+      description: The point where a journey event happens.
+      required:
+        - id
+        - name
+        - position
+        - stopPlace
+        - playable
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          $ref: '#/components/schemas/GeoPosition'
+        stopPlace:
+          type: boolean
+          description: If the point is a stop place (a point without switches) instead of a full station.
+        playable:
+          type: boolean
+          description: If the point is within the playable area of the map.
+    JourneyPointSummary:
+      type: object
+      description: A short reference to the point where a journey event happens.
+      required:
+        - id
+        - name
+        - playable
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        playable:
+          type: boolean
+          description: If the point is within the playable area of the map.
+    JourneyEvent:
+      type: object
+      description: An event (arrival or departure at a point) of a journey.
+      required:
+        - id
+        - type
+        - point
+        - scheduledTime
+        - realtimeTime
+        - realtimeTimeType
+        - stopType
+        - maxSpeed
+        - cancelled
+        - additional
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            The id of the event, derived from the journey, the point and the position of the event within the journey.
+            Stable for the lifetime of the journey, the same event has the same id in journeys and boards.
+        type:
+          $ref: '#/components/schemas/JourneyEventType'
+        point:
+          $ref: '#/components/schemas/JourneyPoint'
+        scheduledTime:
+          type: string
+          format: local-date-time
+          description: The scheduled time of the event.
+        realtimeTime:
+          type: string
+          format: local-date-time
+          description: The realtime time of the event, its precision is described by `realtimeTimeType`.
+        realtimeTimeType:
+          $ref: '#/components/schemas/JourneyTimeType'
+        stopType:
+          $ref: '#/components/schemas/JourneyStopType'
+        scheduledPassengerStop:
+          $ref: '#/components/schemas/PassengerStop'
+        realtimePassengerStop:
+          $ref: '#/components/schemas/PassengerStop'
+        maxSpeed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The maximum speed of the train when leaving the point, in km/h.
+        cancelled:
+          type: boolean
+          description: If the event is cancelled and will not happen.
+        additional:
+          type: boolean
+          description: If the event was not part of the timetable but was added while the journey was driving.
+    JourneyEventSummary:
+      type: object
+      description: A short version of a journey event.
+      required:
+        - point
+        - scheduledTime
+        - cancelled
+      properties:
+        point:
+          $ref: '#/components/schemas/JourneyPointSummary'
+        scheduledTime:
+          type: string
+          format: local-date-time
+        cancelled:
+          type: boolean
+    JourneySignal:
+      type: object
+      description: The next signal in front of a train.
+      required:
+        - id
+        - distance
+      properties:
+        id:
+          type: string
+          description: The name of the signal.
+        maxSpeed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The maximum speed shown by the signal in km/h. Omitted if the signal shows no speed limit.
+        distance:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The distance to the signal in meters.
+    JourneyLiveData:
+      type: object
+      description: The live data of an active journey.
+      required:
+        - speed
+        - position
+      properties:
+        speed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The current speed in km/h.
+        position:
+          $ref: '#/components/schemas/GeoPosition'
+        driver:
+          $ref: '#/components/schemas/User'
+        nextSignal:
+          $ref: '#/components/schemas/JourneySignal'
+    Journey:
+      type: object
+      description: A journey (train run) with all its events.
+      required:
+        - id
+        - serverId
+        - lastUpdatedTime
+        - cancelled
+        - transport
+        - events
+      properties:
+        id:
+          type: string
+          format: uuid
+        serverId:
+          type: string
+          format: uuid
+        lastUpdatedTime:
+          type: string
+          format: date-time
+          description: The time when the journey was last updated.
+        firstSeenTime:
+          type: string
+          format: date-time
+          description: The time when the journey was first seen driving. Omitted if it did not start yet.
+        lastSeenTime:
+          type: string
+          format: date-time
+          description: The time when the journey was last seen driving. Omitted if it is still driving or did not start.
+        cancelled:
+          type: boolean
+          description: If the whole journey is cancelled.
+        transport:
+          $ref: '#/components/schemas/JourneyTransport'
+        live:
+          $ref: '#/components/schemas/JourneyLiveData'
+        events:
+          type: array
+          description: The events of the journey, ordered along the route.
+          items:
+            $ref: '#/components/schemas/JourneyEvent'
+    JourneySummary:
+      type: object
+      description: A short version of a journey with its first and last event.
+      required:
+        - id
+        - serverId
+        - cancelled
+        - transport
+        - origin
+        - destination
+      properties:
+        id:
+          type: string
+          format: uuid
+        serverId:
+          type: string
+          format: uuid
+        firstSeenTime:
+          type: string
+          format: date-time
+          description: The time when the journey was first seen driving. Omitted if it did not start yet.
+        lastSeenTime:
+          type: string
+          format: date-time
+          description: The time when the journey was last seen driving. Omitted if it is still driving or did not start.
+        cancelled:
+          type: boolean
+          description: If the whole journey is cancelled.
+        transport:
+          $ref: '#/components/schemas/JourneyTransport'
+        origin:
+          $ref: '#/components/schemas/JourneyEventSummary'
+        destination:
+          $ref: '#/components/schemas/JourneyEventSummary'
+    JourneySummaryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JourneySummary'
+        nextCursor:
+          type: string
+          description: The cursor of the next page. Omitted if there are no more items.
+    ActiveJourney:
+      type: object
+      description: A journey that is currently driving, with its live data.
+      required:
+        - journey
+        - live
+      properties:
+        journey:
+          $ref: '#/components/schemas/JourneySummary'
+        live:
+          $ref: '#/components/schemas/JourneyLiveData'
+    JourneyPlayableEntry:
+      type: object
+      description: An entry of a journey into the playable area of the map.
+      required:
+        - journey
+        - entryEvent
+      properties:
+        journey:
+          $ref: '#/components/schemas/JourneySummary'
+        entryEvent:
+          $ref: '#/components/schemas/JourneyEventSummary'
+    JourneyPlayableEntryPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JourneyPlayableEntry'
+        nextCursor:
+          type: string
+          description: The cursor of the next page. Omitted if there are no more items.
+    # ---------------------------------------------------------------------------------------------------------------
+    # vehicles
+    # ---------------------------------------------------------------------------------------------------------------
+    VehicleSequenceStatus:
+      type: string
+      description: |
+        How the vehicle composition is known. `REAL` if it was seen on the driving journey, `PREDICTION` if it is
+        predicted from earlier runs of the same train, `UNKNOWN` if no information is available.
+      enum:
+        - REAL
+        - PREDICTION
+        - UNKNOWN
+    VehicleLoad:
+      type: string
+      description: The load of a cargo vehicle.
+      enum:
+        - TIE
+        - T_BEAM
+        - PIPELINE
+        - CONTAINER
+        - TREE_TRUNK
+        - WOODEN_BEAM
+        - METAL_SHEET
+        - STEEL_CIRCLE
+        - CONCRETE_SLAB
+        - GAS_CONTAINER
+        - PETROL
+        - ETHANOL
+        - CRUDE_OIL
+        - HEATING_OIL
+        - COAL
+        - SAND
+        - BALLAST
+        - WOOD_LOGS
+        - UNKNOWN
+    Vehicle:
+      type: object
+      description: A vehicle in the composition of a journey.
+      required:
+        - index
+        - railcar
+      properties:
+        index:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The position of the vehicle in the composition, starting at 0.
+        railcar:
+          $ref: '#/components/schemas/Railcar'
+        loadWeight:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The weight of the load in kilograms. Omitted if the vehicle has no load.
+        load:
+          $ref: '#/components/schemas/VehicleLoad'
+    VehicleSequence:
+      type: object
+      description: The vehicle composition of a journey.
+      required:
+        - journeyId
+        - status
+        - lastUpdatedTime
+        - vehicles
+      properties:
+        journeyId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/VehicleSequenceStatus'
+        lastUpdatedTime:
+          type: string
+          format: date-time
+          description: The time when the composition was last updated.
+        vehicles:
+          type: array
+          description: The vehicles, ordered by their index.
+          items:
+            $ref: '#/components/schemas/Vehicle'
+    GeoJsonFeatureCollection:
+      type: object
+      description: A GeoJSON feature collection (RFC 7946).
+      additionalProperties: true
+    # ---------------------------------------------------------------------------------------------------------------
+    # boards
+    # ---------------------------------------------------------------------------------------------------------------
+    BoardSort:
+      type: string
+      description: The time that board entries are sorted by.
+      default: REALTIME_TIME
+      enum:
+        - SCHEDULED_TIME
+        - REALTIME_TIME
+    BoardViaEvent:
+      type: object
+      description: An event that a board entry goes via.
+      required:
+        - pointId
+        - pointName
+        - passengerStop
+        - cancelled
+        - additional
+      properties:
+        pointId:
+          type: string
+          format: uuid
+        pointName:
+          type: string
+        passengerStop:
+          type: boolean
+          description: If the train stops for passengers at the point.
+        cancelled:
+          type: boolean
+        additional:
+          type: boolean
+    BoardEntry:
+      type: object
+      description: An arrival or departure of a journey at a point.
+      required:
+        - journeyId
+        - eventId
+        - scheduledTime
+        - realtimeTime
+        - realtimeTimeType
+        - stopType
+        - maxSpeed
+        - cancelled
+        - additional
+        - transport
+        - via
+      properties:
+        journeyId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+          description: |
+            The id of the event, derived from the journey, the point and the position of the event within the journey.
+            Stable for the lifetime of the journey, the same event has the same id in journeys and boards.
+        scheduledTime:
+          type: string
+          format: local-date-time
+        realtimeTime:
+          type: string
+          format: local-date-time
+          description: The realtime time of the event, its precision is described by `realtimeTimeType`.
+        realtimeTimeType:
+          $ref: '#/components/schemas/JourneyTimeType'
+        stopType:
+          $ref: '#/components/schemas/JourneyStopType'
+        scheduledPassengerStop:
+          $ref: '#/components/schemas/PassengerStop'
+        realtimePassengerStop:
+          $ref: '#/components/schemas/PassengerStop'
+        maxSpeed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The maximum speed of the train when leaving the point, in km/h.
+        cancelled:
+          type: boolean
+        additional:
+          type: boolean
+        transport:
+          $ref: '#/components/schemas/JourneyTransport'
+        via:
+          type: array
+          description: |
+            The events the journey goes via. For arrivals the events before the point, for departures the events after
+            the point. Always ordered along the route.
+          items:
+            $ref: '#/components/schemas/BoardViaEvent'
+    # ---------------------------------------------------------------------------------------------------------------
+    # servers & dispatch posts
+    # ---------------------------------------------------------------------------------------------------------------
+    ServerRegion:
+      type: string
+      enum:
+        - ASIA
+        - EUROPE
+        - US_NORTH
+    ServerScenery:
+      type: string
+      description: The part of the map that is playable on a server.
+      enum:
+        - FULL
+        - WARSAW_LODZ_PSARY
+        - WARSAW_LODZ_KRAKOW
+        - WARSAW_LODZ_KATOWICE
+        - WARSAW_LODZ_KRAKOW_KATOWICE
+        - WARSAW_KATOWICE_KRAKOW
+        - KATOWICE_PSARY_KOZLOW
+        - DEBLIN_LUBLIN_CHELM
+    Server:
+      type: object
+      description: A SimRail server.
+      required:
+        - id
+        - code
+        - region
+        - utcOffsetHours
+        - scenery
+        - tags
+        - online
+        - deleted
+        - registeredTime
+        - lastUpdatedTime
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: The code of the server, for example `de1`.
+        region:
+          $ref: '#/components/schemas/ServerRegion'
+        utcOffsetHours:
+          type: integer
+          format: int32
+          description: The offset of the server time to UTC in hours.
+        language:
+          type: string
+          description: The language spoken on the server. Omitted if the server is international.
+        scenery:
+          $ref: '#/components/schemas/ServerScenery'
+        tags:
+          type: array
+          items:
+            type: string
+        online:
+          type: boolean
+        deleted:
+          type: boolean
+          description: If the server no longer exists.
+        registeredTime:
+          type: string
+          format: date-time
+          description: The time when the server was registered in SimRail.
+        lastUpdatedTime:
+          type: string
+          format: date-time
+    DispatchPost:
+      type: object
+      description: A dispatch post of a server.
+      required:
+        - id
+        - serverId
+        - pointId
+        - name
+        - difficulty
+        - position
+        - imageUrls
+        - deleted
+        - registeredTime
+        - lastUpdatedTime
+      properties:
+        id:
+          type: string
+          format: uuid
+        serverId:
+          type: string
+          format: uuid
+        pointId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        difficulty:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 5
+          description: The difficulty of the dispatch post, from 0 (easy) to 5 (hard).
+        position:
+          $ref: '#/components/schemas/GeoPosition'
+        imageUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+        dispatcher:
+          $ref: '#/components/schemas/User'
+        deleted:
+          type: boolean
+          description: If the dispatch post no longer exists.
+        registeredTime:
+          type: string
+          format: date-time
+          description: The time when the dispatch post was registered in SimRail.
+        lastUpdatedTime:
+          type: string
+          format: date-time
+    DispatchPostPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DispatchPost'
+        nextCursor:
+          type: string
+          description: The cursor of the next page. Omitted if there are no more items.
+    # ---------------------------------------------------------------------------------------------------------------
+    # points
+    # ---------------------------------------------------------------------------------------------------------------
+    PointPlatform:
+      type: object
+      description: A platform at a point.
+      required:
+        - track
+        - platform
+      properties:
+        track:
+          type: integer
+          format: int32
+          minimum: 1
+        platform:
+          type: integer
+          format: int32
+          minimum: 1
+    Point:
+      type: object
+      description: A point (station or stop place) of the map.
+      required:
+        - id
+        - name
+        - country
+        - position
+        - osmNodeId
+        - maxSpeed
+        - stopPlace
+        - platforms
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        country:
+          type: string
+          description: The ISO 3166-1 alpha-3 code of the country of the point.
+        position:
+          $ref: '#/components/schemas/GeoPosition'
+        osmNodeId:
+          type: integer
+          format: int64
+        maxSpeed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The maximum speed at the point in km/h.
+        stopPlace:
+          type: boolean
+          description: If the point is a stop place (a point without switches) instead of a full station.
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointPlatform'
+    PointPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+        nextCursor:
+          type: string
+          description: The cursor of the next page. Omitted if there are no more items.
+    # ---------------------------------------------------------------------------------------------------------------
+    # railcars
+    # ---------------------------------------------------------------------------------------------------------------
+    RailcarType:
+      type: string
+      enum:
+        - WAGON
+        - LOCOMOTIVE
+        - ELECTRIC_MULTIPLE_UNIT
+    Railcar:
+      type: object
+      description: A railcar (vehicle type).
+      required:
+        - id
+        - displayName
+        - type
+        - simRailId
+        - designation
+        - producer
+        - productionYears
+        - weight
+        - width
+        - length
+        - maxSpeed
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        name:
+          type: string
+          description: The name of the railcar. Omitted if the railcar has no name.
+        type:
+          $ref: '#/components/schemas/RailcarType'
+        simRailId:
+          type: string
+          description: The id that SimRail uses for the railcar.
+        requiredDlcId:
+          type: string
+          description: The Steam id of the DLC required to use the railcar. Omitted if no DLC is required.
+        designation:
+          type: string
+        producer:
+          type: string
+        productionYears:
+          type: string
+        weight:
+          type: number
+          format: double
+          minimum: 0
+          description: The weight in tons.
+        width:
+          type: number
+          format: double
+          minimum: 0
+          description: The width in meters.
+        length:
+          type: number
+          format: double
+          minimum: 0
+          description: The length in meters.
+        maxSpeed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The maximum speed in km/h.
+    # ---------------------------------------------------------------------------------------------------------------
+    # users
+    # ---------------------------------------------------------------------------------------------------------------
+    UserBatchRequest:
+      type: object
+      description: A request for the details of multiple users.
+      required:
+        - users
+      properties:
+        users:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/User'
+    UserDetails:
+      type: object
+      description: The details of a player.
+      required:
+        - id
+        - platform
+        - name
+        - profileUrl
+        - avatarUrl
+      properties:
+        id:
+          type: string
+        platform:
+          $ref: '#/components/schemas/UserPlatform'
+        name:
+          type: string
+        profileUrl:
+          type: string
+          format: uri
+        avatarUrl:
+          type: string
+          format: uri
+        location:
+          type: string
+          description: The country code of the location of the player. Omitted if unknown.
+    # ---------------------------------------------------------------------------------------------------------------
+    # errors
+    # ---------------------------------------------------------------------------------------------------------------
+    ErrorCode:
+      type: string
+      description: |
+        A stable code identifying the error:
+        - `INVALID_REQUEST`: the request parameters or body are invalid, see `errors`.
+        - `INVALID_CURSOR`: the given cursor is malformed or does not belong to the request.
+        - `INVALID_TIME_WINDOW`: the requested time window is too long or too far in the past or future.
+        - `MISSING_SEARCH_CRITERIA`: neither `number` nor `line` was given.
+        - `JOURNEY_NOT_FOUND`, `SERVER_NOT_FOUND`, `DISPATCH_POST_NOT_FOUND`, `POINT_NOT_FOUND`, `RAILCAR_NOT_FOUND`,
+          `VEHICLE_SEQUENCE_NOT_FOUND`, `ROUTE_NOT_FOUND`: the requested resource does not exist.
+        - `NOT_FOUND`: no api route matches the request path.
+        - `INTERNAL_ERROR`: an unexpected error occurred.
+      enum:
+        - INVALID_REQUEST
+        - INVALID_CURSOR
+        - INVALID_TIME_WINDOW
+        - MISSING_SEARCH_CRITERIA
+        - JOURNEY_NOT_FOUND
+        - SERVER_NOT_FOUND
+        - DISPATCH_POST_NOT_FOUND
+        - POINT_NOT_FOUND
+        - RAILCAR_NOT_FOUND
+        - VEHICLE_SEQUENCE_NOT_FOUND
+        - ROUTE_NOT_FOUND
+        - NOT_FOUND
+        - INTERNAL_ERROR
+    ValidationError:
+      type: object
+      description: A single invalid parameter or field of the request.
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: The name of the invalid parameter or the path of the invalid field.
+        message:
+          type: string
+    ProblemDetail:
+      type: object
+      description: |
+        Details of a failed request (RFC 9457). Application errors include a `code`, validation failures include
+        `errors`.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+      additionalProperties: true

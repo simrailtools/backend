@@ -24,80 +24,88 @@
 
 package tools.simrail.backend.api.dispatchpost;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import tools.simrail.backend.api.dispatchpost.dto.DispatchPostInfoDto;
-import tools.simrail.backend.api.dispatchpost.dto.DispatchPostInfoDtoConverter;
-import tools.simrail.backend.api.pagination.PaginatedResponseDto;
+import tools.simrail.backend.api.generated.openapi.model.DispatchPost;
+import tools.simrail.backend.api.generated.openapi.model.DispatchPostPage;
+import tools.simrail.backend.api.pagination.IdCursor;
+import tools.simrail.backend.api.pagination.KeysetPage;
+import tools.simrail.backend.common.cache.DataCache;
+import tools.simrail.backend.common.proto.EventBusProto;
+import tools.simrail.backend.database.generated.jooq.tables.records.DispatchPostRecord;
 
+/**
+ * Provides the dispatch posts combined with their current dispatcher.
+ */
 @Service
-class DispatchPostService {
+final class DispatchPostService {
 
-  private final ApiDispatchPostRepository dispatchPostRepository;
-  private final DispatchPostInfoDtoConverter dispatchPostInfoConverter;
+  private final DispatchPostApiMapper dispatchPostMapper;
+  private final DispatchPostRepository dispatchPostRepository;
+  private final DataCache<EventBusProto.DispatchPostUpdateFrame> dispatchPostDataCache;
 
   @Autowired
   DispatchPostService(
-    @NonNull ApiDispatchPostRepository dispatchPostRepository,
-    @NonNull DispatchPostInfoDtoConverter dispatchPostInfoConverter
+    @NonNull DispatchPostApiMapper dispatchPostMapper,
+    @NonNull DispatchPostRepository dispatchPostRepository,
+    @NonNull @Qualifier("dispatch_post_cache") DataCache<EventBusProto.DispatchPostUpdateFrame> dispatchPostDataCache
   ) {
+    this.dispatchPostMapper = dispatchPostMapper;
     this.dispatchPostRepository = dispatchPostRepository;
-    this.dispatchPostInfoConverter = dispatchPostInfoConverter;
+    this.dispatchPostDataCache = dispatchPostDataCache;
   }
 
   /**
-   * Finds the information about a single dispatch post, either by lookup or from cache.
+   * Finds the dispatch post with the given id.
    *
-   * @param id the id of the dispatch post to get.
-   * @return an optional holding the dispatch post to get, if one with the given id exists.
+   * @param id the id of the dispatch post.
+   * @return the dispatch post with the given id, empty if no such dispatch post exists.
    */
-  @Cacheable(cacheNames = "dispatch_post_cache", key = "'by_id_' + #id")
-  public @NonNull Optional<DispatchPostInfoDto> findById(@NonNull UUID id) {
-    return this.dispatchPostRepository.findById(id).map(this.dispatchPostInfoConverter);
+  public @NonNull Optional<DispatchPost> findById(@NonNull UUID id) {
+    return this.dispatchPostRepository.findById(id).map(this::toDispatchPost);
   }
 
   /**
-   * Finds dispatch posts that are matching the given filter parameters, either by lookup or from cache.
+   * Lists a page of the dispatch posts matching the given filter, ordered by their id.
    *
-   * @param serverId   the id of the server on which the dispatch posts to return should be located.
-   * @param difficulty the difficulty of the dispatch posts to return.
-   * @param pointId    the point where with which the dispatch post is associated.
-   * @param deleted    if the dispatch post should be deleted (no longer registered).
-   * @param limit      the maximum items to return in the response.
-   * @param page       the page of items to return in the response.
-   * @return a paginated response wrapper around the items that are matching the filter parameters.
+   * @param filter the filter that the dispatch posts must match.
+   * @param cursor the cursor of the page to return, null for the first page.
+   * @param limit  the maximum number of dispatch posts on the page.
+   * @return the requested page of dispatch posts.
    */
-  public @NonNull PaginatedResponseDto<DispatchPostInfoDto> find(
-    @Nullable UUID serverId,
-    @Nullable Integer difficulty,
-    @Nullable UUID pointId,
-    @Nullable Boolean deleted,
-    @Nullable Integer limit,
-    @Nullable Integer page
+  public @NonNull DispatchPostPage listDispatchPosts(
+    @NonNull DispatchPostFilter filter,
+    @Nullable String cursor,
+    int limit
   ) {
-    // build the pagination parameter
-    int indexedPage = Objects.requireNonNullElse(page, 1) - 1;
-    int requestedLimit = Objects.requireNonNullElse(limit, 20);
-    int offset = requestedLimit * indexedPage;
+    var afterId = IdCursor.decode(cursor);
+    var posts = this.dispatchPostRepository.findMatching(filter, afterId, KeysetPage.fetchSize(limit));
+    var page = KeysetPage.of(posts, limit, post -> IdCursor.encode(post.getId())).map(this::toDispatchPost);
+    return new DispatchPostPage(page.items(), page.nextCursor());
+  }
 
-    // request one more item than requested for pagination and build the response based on the query result
-    var items = this.dispatchPostRepository.find(
-      serverId,
-      difficulty,
-      pointId,
-      deleted,
-      requestedLimit + 1,
-      offset);
-    var convertedItems = items.stream()
-      .limit(requestedLimit)
-      .map(this.dispatchPostInfoConverter)
-      .toList();
-    return new PaginatedResponseDto<>(convertedItems, items.size() > requestedLimit);
+  private @NonNull DispatchPost toDispatchPost(@NonNull DispatchPostRecord post) {
+    var dispatcher = this.findDispatcher(post.getId());
+    return this.dispatchPostMapper.toDispatchPost(post, dispatcher);
+  }
+
+  /**
+   * Finds the user that is currently dispatching at the post with the given id.
+   *
+   * @param postId the id of the dispatch post.
+   * @return the current dispatcher of the post, null if the post is not occupied.
+   */
+  private EventBusProto.@Nullable User findDispatcher(@NonNull UUID postId) {
+    var updateFrame = this.dispatchPostDataCache.findByPrimaryKey(postId.toString());
+    if (updateFrame == null || !updateFrame.getDispatchPostData().hasDispatcher()) {
+      return null;
+    }
+
+    return updateFrame.getDispatchPostData().getDispatcher();
   }
 }

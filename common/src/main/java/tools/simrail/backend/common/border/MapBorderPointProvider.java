@@ -25,19 +25,20 @@
 package tools.simrail.backend.common.border;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A provider for the border points of the SimRail map.
+ * Provides the border points of the playable SimRail map, loaded from the bundled {@code data/border_points.json}
+ * file.
  */
 @Service
 public final class MapBorderPointProvider {
@@ -46,19 +47,16 @@ public final class MapBorderPointProvider {
   final Map<String, MapBorderPoint> borderPointsByName;
 
   @Autowired
-  public MapBorderPointProvider(
-    @NonNull ObjectMapper objectMapper,
+  MapBorderPointProvider(
+    @NonNull JsonMapper jsonMapper,
     @NonNull @Value("classpath:data/border_points.json") Resource borderPointsResource
   ) throws IOException {
-    // deserialize the border points from the points JSON bundled in the application jar file
-    var borderPointsType = objectMapper.getTypeFactory().constructCollectionType(List.class, MapBorderPoint.class);
+    var borderPointListType = jsonMapper.getTypeFactory().constructCollectionType(List.class, MapBorderPoint.class);
     try (var inputStream = borderPointsResource.getInputStream()) {
-      List<MapBorderPoint> points = objectMapper.readValue(inputStream, borderPointsType);
-
-      this.borderPointsByName = new HashMap<>();
-      for (var point : points) {
-        point.getPointNames().forEach(name -> this.borderPointsByName.put(name, point));
-      }
+      List<MapBorderPoint> borderPoints = jsonMapper.readValue(inputStream, borderPointListType);
+      this.borderPointsByName = borderPoints.stream()
+        .flatMap(point -> point.pointNames().stream().map(name -> Map.entry(name, point)))
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
   }
 
@@ -73,7 +71,7 @@ public final class MapBorderPointProvider {
   }
 
   /**
-   * Finds a border point mapping for the given point name.
+   * Finds the border point mapping for the given point name.
    *
    * @param pointName the name of the point to get the border point mapping of.
    * @return an optional holding the map border point for the given point name if one exists.

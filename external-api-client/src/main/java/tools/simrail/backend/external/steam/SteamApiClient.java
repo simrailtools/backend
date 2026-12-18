@@ -24,26 +24,20 @@
 
 package tools.simrail.backend.external.steam;
 
-import feign.CollectionFormat;
-import feign.Headers;
-import feign.Param;
-import feign.RequestLine;
 import java.util.List;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
-import tools.simrail.backend.external.steam.feign.SteamApiKeyInterceptor;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 import tools.simrail.backend.external.steam.wrapper.SteamAchievementPercentageWrapper;
 import tools.simrail.backend.external.steam.wrapper.SteamUserStatsWrapper;
 import tools.simrail.backend.external.steam.wrapper.SteamUserSummaryWrapper;
 
-@Headers("Accept: application/json")
+/**
+ * Client for the steam web api. The api key is appended to every request by {@link SteamApiKeyInterceptor}.
+ */
+@HttpExchange(accept = "application/json")
 public interface SteamApiClient {
-
-  static @NonNull SteamApiClient create(@NonNull String apiKey) {
-    return FeignClientProvider.prepareJsonFeignInstance()
-      .requestInterceptor(new SteamApiKeyInterceptor(apiKey))
-      .target(SteamApiClient.class, "https://api.steampowered.com");
-  }
 
   /**
    * Get detailed information about the players with the given steam ids. Up to 100 players can be requested in a single
@@ -52,8 +46,19 @@ public interface SteamApiClient {
    * @param steamIds the steam ids of the players to get.
    * @return detailed information about the players with the given steam ids.
    */
-  @RequestLine(value = "GET /ISteamUser/GetPlayerSummaries/v0002?steamids={steamIds}", collectionFormat = CollectionFormat.CSV)
-  SteamUserSummaryWrapper.@NonNull Root getPlayerSummaries(@Param("steamIds") List<String> steamIds);
+  default SteamUserSummaryWrapper.@NonNull Root getPlayerSummaries(@NonNull List<String> steamIds) {
+    return this.getPlayerSummaries(String.join(",", steamIds));
+  }
+
+  /**
+   * Get detailed information about the players with the given comma separated steam ids.
+   *
+   * @param commaSeparatedSteamIds the comma separated steam ids of the players to get.
+   * @return detailed information about the players with the given steam ids.
+   */
+  @GetExchange("/ISteamUser/GetPlayerSummaries/v0002")
+  SteamUserSummaryWrapper.@NonNull Root getPlayerSummaries(
+    @RequestParam("steamids") @NonNull String commaSeparatedSteamIds);
 
   /**
    * Get the stats of the given user for the given game.
@@ -63,8 +68,10 @@ public interface SteamApiClient {
    * @return the stats of the given user in the given game.
    */
   @NonNull
-  @RequestLine("GET /ISteamUserStats/GetUserStatsForGame/v0002?appid={appId}&steamid={userId}")
-  SteamUserStatsWrapper getUserStats(@Param("appId") String appId, @Param("userId") String userId);
+  @GetExchange("/ISteamUserStats/GetUserStatsForGame/v0002")
+  SteamUserStatsWrapper getUserStats(
+    @RequestParam("appid") @NonNull String appId,
+    @RequestParam("steamid") @NonNull String userId);
 
   /**
    * Get the global achievement progress of all players for the given game.
@@ -72,6 +79,7 @@ public interface SteamApiClient {
    * @param appId the id of the game to get the achievement progress for.
    * @return the global achievement progress of all players in the given game.
    */
-  @RequestLine("GET /ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002?gameid={appId}")
-  SteamAchievementPercentageWrapper.@NonNull Root getGlobalAchievementProgress(@Param("appId") String appId);
+  @GetExchange("/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002")
+  SteamAchievementPercentageWrapper.@NonNull Root getGlobalAchievementProgress(
+    @RequestParam("gameid") @NonNull String appId);
 }

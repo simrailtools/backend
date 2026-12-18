@@ -38,9 +38,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
  * Implementation of an error controller that just returns the error status code to the client, nothing else.
  */
 @Controller
-@RequestMapping("${server.error.path:/error}")
+@RequestMapping("${spring.web.error.path:/error}")
 public final class StatusOnlyErrorController implements ErrorController {
 
+  /**
+   * Responds with the status code of the error that is currently handled, without a body.
+   *
+   * @param request the request that caused the error.
+   * @return a response with the status code of the error, 500 if the status code is unknown.
+   */
   @RequestMapping
   public @NonNull ResponseEntity<Void> handleError(@NonNull HttpServletRequest request) {
     var errorCode = (Integer) request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);

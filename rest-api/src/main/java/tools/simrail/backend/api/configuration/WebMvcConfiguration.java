@@ -26,42 +26,55 @@ package tools.simrail.backend.api.configuration;
 
 import java.time.Duration;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import tools.simrail.backend.api.util.ETagGenerator;
 
-@Configuration
-class WebMvcConfiguration implements WebMvcConfigurer {
+/**
+ * Web configuration of the api: cors for all routes and the static api documentation.
+ */
+@Configuration(proxyBeanMethods = false)
+final class WebMvcConfiguration implements WebMvcConfigurer {
 
-  private final ETagGenerator etagGenerator;
+  /**
+   * The path of the OpenAPI spec, copied into the docs resources by the build.
+   */
+  private static final String OPENAPI_SPEC_PATH = "/docs/sit-api.yaml";
 
-  @Autowired
-  WebMvcConfiguration(@NonNull ETagGenerator etagGenerator) {
-    this.etagGenerator = etagGenerator;
+  /**
+   * Allows all origins to call the api, as the api is public and called from browsers (for example simrail.tools).
+   */
+  @Override
+  public void addCorsMappings(@NonNull CorsRegistry registry) {
+    registry
+      .addMapping("/**")
+      .allowedOrigins("*")
+      .allowedMethods("GET", "HEAD", "POST")
+      .exposedHeaders(HttpHeaders.ETAG, HttpHeaders.LAST_MODIFIED);
   }
 
   /**
-   * Configures the resource handlers for the documentation pages.
+   * Serves the documentation page and the OpenAPI spec from the docs folder of the classpath.
    */
   @Override
   public void addResourceHandlers(@NonNull ResourceHandlerRegistry registry) {
     registry
       .addResourceHandler("/docs/**")
       .addResourceLocations("classpath:/resources/docs/")
-      .setCacheControl(CacheControl.maxAge(Duration.ofDays(1)))
-      .setEtagGenerator(this.etagGenerator);
+      .setCacheControl(CacheControl.maxAge(Duration.ofHours(1)));
   }
 
   /**
-   * Configures a redirect of {@code /docs} and {@code /docs/} to {@code /docs/index.html}.
+   * Redirects the documentation entrypoint to the documentation page and the stable spec url to the spec file.
    */
   @Override
   public void addViewControllers(@NonNull ViewControllerRegistry registry) {
     registry.addRedirectViewController("/docs", "/docs/index.html");
     registry.addRedirectViewController("/docs/", "/docs/index.html");
+    registry.addRedirectViewController("/docs/openapi", OPENAPI_SPEC_PATH);
   }
 }

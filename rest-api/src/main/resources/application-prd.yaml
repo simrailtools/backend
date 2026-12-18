@@ -1,6 +1,7 @@
-info:
-  app:
-    version: '@project.version@'
+logging:
+  level:
+    org.springframework.web.servlet.PageNotFound: ERROR
+    tools.simrail.backend.api.error.ApiExceptionHandler: ERROR
 
 management:
   endpoints:

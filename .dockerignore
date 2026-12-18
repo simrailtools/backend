@@ -7,10 +7,17 @@
 !gradle.properties
 !gradlew
 !license*.txt
+!checkstyle*.xml
+!build-logic/
 !.data/
-!.flyway/
+!.openapi/
 !.proto/
 !common/
+!database/
 !external-api-client/
 !info-collector/
 !rest-api/
+
+# local build outputs are never needed
+**/build
+**/.gradle

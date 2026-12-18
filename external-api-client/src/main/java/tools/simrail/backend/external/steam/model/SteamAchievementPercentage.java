@@ -25,23 +25,16 @@
 package tools.simrail.backend.external.steam.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SteamAchievementPercentage {
+/**
+ * The global completion percentage of an achievement.
+ *
+ * @param achievementName the name of the achievement.
+ * @param percentage      the percentage of players that completed the achievement.
+ */
+public record SteamAchievementPercentage(
+  @JsonProperty("name") String achievementName,
+  @JsonProperty("percent") double percentage
+) {
 
-  /**
-   * The name of the achievement.
-   */
-  @JsonProperty("name")
-  private String achievementName;
-  /**
-   * The percentage how many players completed the achievement.
-   */
-  @JsonProperty("percent")
-  private double percentage;
 }

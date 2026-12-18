@@ -5,12 +5,12 @@ on:
     tags-ignore: [ "**" ]
   pull_request:
   workflow_dispatch:
-  schedule: # scheduled to run tests regularly to be notified about changing SimRail backend data
+  schedule:
     - cron: '00 1,8,15 * * *'
 
 concurrency:
   cancel-in-progress: true
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
 
 permissions:
   checks: write
@@ -19,17 +19,22 @@ permissions:
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ github.event_name != 'schedule' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
-          java-version: 26
+          java-version: 27
           check-latest: true
-          distribution: 'zulu'
+          distribution: zulu
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -37,15 +42,49 @@ jobs:
           add-job-summary: always
           cache-cleanup: on-success
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-          build-scan-terms-of-use-agree: 'yes'
-          build-scan-terms-of-use-url: 'https://gradle.com/terms-of-service'
+          build-scan-terms-of-use-agree: yes
+          build-scan-terms-of-use-url: "https://gradle.com/terms-of-service"
 
       - name: Execute build and tests
         run: ./gradlew build --stacktrace
 
       - name: Publish test summary
-        if: ${{ always() }}
+        if: ${{ !cancelled() }}
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: "**/build/test-results/test/TEST-*.xml"
           comment_mode: ${{ github.event_name == 'pull_request' && 'always' || 'off' }}
+
+  live-test:
+    name: Live tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup java
+        uses: actions/setup-java@v6
+        with:
+          java-version: 27
+          check-latest: true
+          distribution: zulu
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Execute live tests
+        run: ./gradlew liveTest --stacktrace
+
+      - name: Publish live test summary
+        if: ${{ !cancelled() }}
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          check_name: "Live Test Results"
+          files: "**/build/test-results/liveTest/TEST-*.xml"
+          comment_mode: off

@@ -28,48 +28,57 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.simrail.backend.common.server.SimRailServerScenery;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, classes = {
   JacksonAutoConfiguration.class,
   SimRailServerSceneryProvider.class,
 })
-public class SimRailServerSceneryProviderTest {
+class SimRailServerSceneryProviderTest {
 
   @Autowired
-  private ObjectMapper objectMapper;
+  private JsonMapper jsonMapper;
   @Autowired
   private SimRailServerSceneryProvider sceneryProvider;
 
   @Test
   void testAllSceneriesWereLoaded() {
-    var sceneries = this.sceneryProvider.sceneryByServerId;
-    Assertions.assertEquals(20, sceneries.size());
+    Assertions.assertThat(this.sceneryProvider.sceneryByServerId).hasSize(25);
   }
 
   @Test
+  void testFindSceneryByServerId() {
+    var scenery = this.sceneryProvider.findSceneryByServerId("638fe94cd089346098624eb3");
+    Assertions.assertThat(scenery).hasValue(SimRailServerScenery.WARSAW_LODZ_KRAKOW_KATOWICE);
+  }
+
+  @Test
+  @Tag("live")
   void testSceneryExistsForAllServers() throws Exception {
-    var client = HttpClient.newHttpClient();
-    var request = HttpRequest.newBuilder()
-      .GET()
-      .uri(URI.create("https://panel.simrail.eu:8084/servers-open"))
-      .build();
-    var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-    Assertions.assertEquals(200, response.statusCode());
+    try (var client = HttpClient.newHttpClient()) {
+      var request = HttpRequest.newBuilder()
+        .GET()
+        .uri(URI.create("https://panel.simrail.eu:8084/servers-open"))
+        .build();
+      var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      Assertions.assertThat(response.statusCode()).isEqualTo(200);
 
-    var responseObject = this.objectMapper.readTree(response.body());
-    var servers = responseObject.get("data");
-    Assertions.assertFalse(servers.isEmpty());
+      var servers = this.jsonMapper.readTree(response.body()).get("data");
+      Assertions.assertThat(servers.isEmpty()).isFalse();
 
-    for (var server : servers) {
-      var serverId = server.get("id").asString();
-      var scenery = this.sceneryProvider.findSceneryByServerId(serverId);
-      Assertions.assertTrue(scenery.isPresent(), "missing scenery for " + serverId);
+      for (var server : servers) {
+        var serverId = server.get("id").asString();
+        Assertions.assertThat(this.sceneryProvider.findSceneryByServerId(serverId))
+          .as("scenery of %s", serverId)
+          .isPresent();
+      }
     }
   }
 }

@@ -1,0 +1,19 @@
+{
+  "result": true,
+  "data": [
+    {
+      "id": "6af182e742759f03b7453054",
+      "Latitude": 51.95106506347656,
+      "Longitude": 20.462406158447266,
+      "Velocity": 200
+    },
+    {
+      "id": "6af182e742759f03b745305d",
+      "Latitude": 50.844051361083984,
+      "Longitude": 19.93981170654297,
+      "Velocity": 62.68202590942383
+    }
+  ],
+  "count": 2,
+  "description": "Ok"
+}

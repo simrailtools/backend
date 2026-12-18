@@ -26,34 +26,41 @@ package tools.simrail.backend.common.railcar;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The provider for all railcars that are available in SimRail.
+ * Provides all railcars that are available in SimRail, loaded from the bundled {@code data/railcars.json} file.
  */
 @Service
 public final class RailcarProvider {
 
   // visible for testing only
   final List<Railcar> railcars;
+  private final Map<UUID, Railcar> railcarsById;
+  private final Map<String, Railcar> railcarsByApiId;
 
   @Autowired
-  public RailcarProvider(
-    @NonNull ObjectMapper objectMapper,
+  RailcarProvider(
+    @NonNull JsonMapper jsonMapper,
     @NonNull @Value("classpath:data/railcars.json") Resource railcarsResource
   ) throws IOException {
-    // deserialize the railcars from the railcars json bundled in the application jar file
-    var railcarListType = objectMapper.getTypeFactory().constructCollectionType(List.class, Railcar.class);
+    var railcarListType = jsonMapper.getTypeFactory().constructCollectionType(List.class, Railcar.class);
     try (var inputStream = railcarsResource.getInputStream()) {
-      this.railcars = objectMapper.readValue(inputStream, railcarListType);
+      this.railcars = jsonMapper.readValue(inputStream, railcarListType);
     }
+
+    this.railcarsById = this.railcars.stream().collect(Collectors.toMap(Railcar::id, Function.identity()));
+    this.railcarsByApiId = this.railcars.stream().collect(Collectors.toMap(Railcar::apiId, Function.identity()));
   }
 
   /**
@@ -63,7 +70,7 @@ public final class RailcarProvider {
    * @return an optional holding the railcar with the given internal id, if one exists.
    */
   public @NonNull Optional<Railcar> findRailcarById(@NonNull UUID id) {
-    return this.railcars.stream().filter(railcar -> railcar.getId().equals(id)).findFirst();
+    return Optional.ofNullable(this.railcarsById.get(id));
   }
 
   /**
@@ -73,7 +80,7 @@ public final class RailcarProvider {
    * @return an optional holding the railcar with the given SimRail api id, if one exists.
    */
   public @NonNull Optional<Railcar> findRailcarByApiId(@NonNull String id) {
-    return this.railcars.stream().filter(railcar -> railcar.getApiId().equals(id)).findFirst();
+    return Optional.ofNullable(this.railcarsByApiId.get(id));
   }
 
   /**
@@ -83,6 +90,6 @@ public final class RailcarProvider {
    * @return all railcars with the given railcar type.
    */
   public @NonNull List<Railcar> findRailcarsByType(@NonNull RailcarType type) {
-    return this.railcars.stream().filter(railcar -> railcar.getRailcarType() == type).toList();
+    return this.railcars.stream().filter(railcar -> railcar.railcarType() == type).toList();
   }
 }

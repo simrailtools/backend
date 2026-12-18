@@ -25,21 +25,25 @@
 package tools.simrail.backend.external.playerdb.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class PlayerDbResponseWrapper {
+/**
+ * The wrapper around all responses of the PlayerDB api. The list of the error codes can be found
+ * <a href="https://github.com/nodecraft/playerdb/blob/main/src/error_codes">here</a>.
+ *
+ * @param code the status code message returned by the api.
+ * @param data the data that was returned by the api.
+ */
+public record PlayerDbResponseWrapper(
+  @JsonProperty("code") String code,
+  @JsonProperty("data") PlayerDbPlayer.@Nullable Wrapper data
+) {
 
   /**
-   * Response code message returned by the api if a player was found.
+   * Response code returned by the api if a player was found.
    */
   public static final String RESPONSE_CODE_SUCCESS = "player.found";
 
-  // error code list can be found here: https://github.com/nodecraft/playerdb/blob/main/src/error_codes
   public static final String RESPONSE_CODE_STEAM_ID_INVALID = "steam.invalid_id";
   public static final String RESPONSE_CODE_STEAM_NON_JSON = "steam.non_json";
   public static final String RESPONSE_CODE_STEAM_API_FAILURE = "steam.api_failure";
@@ -51,15 +55,4 @@ public final class PlayerDbResponseWrapper {
   public static final String RESPONSE_CODE_XBOX_BAD_RESPONSE = "xbox.bad_response";
   public static final String RESPONSE_CODE_XBOX_API_RATELIMIT = "xbox.rate_limited";
   public static final String RESPONSE_CODE_XBOX_BAD_RESPONSE_CODE = "xbox.bad_response_code";
-
-  /**
-   * The status code message returned by the api.
-   */
-  @JsonProperty("code")
-  private String code;
-  /**
-   * The data that was returned by the api.
-   */
-  @JsonProperty("data")
-  private PlayerDbPlayer.Wrapper data;
 }

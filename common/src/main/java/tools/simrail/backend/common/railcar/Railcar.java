@@ -26,90 +26,44 @@ package tools.simrail.backend.common.railcar;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
- * A railcar that can drive in SimRail.
+ * A railcar (locomotive, wagon or multiple unit) that can drive in SimRail.
+ *
+ * @param id              the internal id of the railcar.
+ * @param apiId           the id of the railcar used by the SimRail api.
+ * @param displayName     the display name of the railcar.
+ * @param name            the baptismal name of the locomotive or wagon, null if it has none.
+ * @param requiredDlcId   the Steam id of the DLC that is required to use the railcar, null if no DLC is needed.
+ * @param typeGroupId     the identifier of the group to which the railcar belongs.
+ * @param designation     the designation of the railcar, for example its layout.
+ * @param producer        the producer of the railcar.
+ * @param productionYears the years in which the railcar was produced. Either a single year ({@code yyyy}) or a range
+ *                        delimited by {@code -}, where the end is either a year ({@code yyyy}) or {@code Present} if
+ *                        the railcar is still produced.
+ * @param railcarType     the type of the railcar.
+ * @param weight          the weight of the railcar, in tons.
+ * @param length          the length of the railcar, in meters.
+ * @param width           the width of the railcar, in meters.
+ * @param maximumSpeed    the maximum speed of the railcar, in kilometers per hour.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class Railcar {
+public record Railcar(
+  @NonNull @JsonProperty("id") UUID id,
+  @NonNull @JsonProperty("api_name") String apiId,
+  @NonNull @JsonProperty("display_name") String displayName,
+  @Nullable @JsonProperty("name") String name,
+  @Nullable @JsonProperty("required_dlc_id") String requiredDlcId,
+  @NonNull @JsonProperty("type_id") String typeGroupId,
+  @NonNull @JsonProperty("designation") String designation,
+  @NonNull @JsonProperty("producer") String producer,
+  @NonNull @JsonProperty("production_years") String productionYears,
+  @NonNull @JsonProperty("type") RailcarType railcarType,
+  @JsonProperty("weight") double weight,
+  @JsonProperty("length") double length,
+  @JsonProperty("width") double width,
+  @JsonProperty("max_speed") int maximumSpeed
+) {
 
-  /**
-   * The id of the railcar, usually its unique type descriptor.
-   */
-  @JsonProperty("id")
-  private UUID id;
-  /**
-   * The id of the railcar used by the SimRail api.
-   */
-  @JsonProperty("api_name")
-  private String apiId;
-  /**
-   * The display name of the rail car.
-   */
-  @JsonProperty("display_name")
-  private String displayName;
-  /**
-   * The baptismal name of the locomotive / wagon. Can be {@code null} if none.
-   */
-  @JsonProperty("name")
-  private String name;
-  /**
-   * The Steam id of the DLC that is required to get access to this railcar in SimRail, null if no DLC is needed.
-   */
-  @JsonProperty("required_dlc_id")
-  private String requiredDlcId;
-
-  /**
-   * The identifier of the group to which this railcar belongs.
-   */
-  @JsonProperty("type_id")
-  private String typeGroupId;
-  /**
-   * The designation of the railcar, can for example be the layout.
-   */
-  @JsonProperty("designation")
-  private String designation;
-  /**
-   * The producer of the railcar.
-   */
-  @JsonProperty("producer")
-  private String producer;
-  /**
-   * The years in which this railcar was produced. This can either be a single year (in the form yyyy) or a range of
-   * years, delimited by {@code -}. In case of a range the first part is the start year of production (in form yyyy) and
-   * the second part is either the end year (in form yyyy) or {@code Present} if the railcar is still produced.
-   */
-  @JsonProperty("production_years")
-  private String productionYears;
-  /**
-   * The type of this railcar.
-   */
-  @JsonProperty("type")
-  private RailcarType railcarType;
-
-  /**
-   * The weight of this railcar, in tons.
-   */
-  @JsonProperty("weight")
-  private double weight;
-  /**
-   * The length of this railcar, in meters.
-   */
-  @JsonProperty("length")
-  private double length;
-  /**
-   * The width of this railcar, in meters.
-   */
-  @JsonProperty("width")
-  private double width;
-  /**
-   * The maximum speed of this railcar, in kilometers per hour.
-   */
-  @JsonProperty("max_speed")
-  private int maximumSpeed;
 }

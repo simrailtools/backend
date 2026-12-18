@@ -28,34 +28,47 @@ import io.nats.client.Connection;
 import io.nats.client.ConnectionListener;
 import io.nats.client.Nats;
 import io.nats.client.Options;
+import java.io.IOException;
 import java.time.Duration;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuration for nats.
+ * Configures the connection to the NATS server.
  */
-@Configuration
-public class NatsConfiguration {
+@Configuration(proxyBeanMethods = false)
+public final class NatsConfiguration {
 
+  /**
+   * Opens the connection to the NATS server. The connection reconnects infinitely if it gets lost.
+   *
+   * @param natsUrl            the url of the NATS server to connect to.
+   * @param connectionListener the listener for connection events, if one is registered.
+   * @return the connection to the NATS server.
+   * @throws IOException          if the connection to the server cannot be established.
+   * @throws InterruptedException if the thread is interrupted while connecting.
+   */
   @Bean(destroyMethod = "close")
-  public @NonNull Connection createNatsConnection(
-    @Value("${sit.nats.url}") String natsUrl,
-    @Autowired(required = false) ConnectionListener connectionListener
-  ) throws Exception {
+  public @NonNull Connection natsConnection(
+    @NonNull @Value("${sit.nats.url}") String natsUrl,
+    @NonNull ObjectProvider<ConnectionListener> connectionListener
+  ) throws IOException, InterruptedException {
     var options = Options.builder()
       .server(natsUrl)
-      .maxReconnects(-1) // infinite reconnect attempts
+      .maxReconnects(-1) // just try until we shut down
       .reconnectWait(Duration.ofSeconds(1))
       .connectionTimeout(Duration.ofSeconds(5))
       .noEcho()
+      .reportNoResponders()
+      .useTimeoutException()
       .supportUTF8Subjects()
+      .useDispatcherWithExecutor()
       .discardMessagesWhenOutgoingQueueFull()
-      .connectionListener(connectionListener)
+      .connectionListener(connectionListener.getIfAvailable())
       .build();
-    return Nats.connect(options);
+    return Nats.connectReconnectOnConnect(options);
   }
 }

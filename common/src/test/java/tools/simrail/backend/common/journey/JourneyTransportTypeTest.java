@@ -24,20 +24,40 @@
 
 package tools.simrail.backend.common.journey;
 
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import tools.simrail.backend.common.TimetableHolder;
 
-public class JourneyTransportTypeTest {
+class JourneyTransportTypeTest {
 
   @Test
-  void testAllTrainTypesHaveAMappedTransportType() {
-    var trainRuns = TimetableHolder.getDefaultServerTimetable();
+  void testKnownTrainTypesAreMapped() {
+    Assertions.assertThat(JourneyTransportType.fromTrainType("EIJ"))
+      .isEqualTo(JourneyTransportType.NATIONAL_EXPRESS_TRAIN);
+    Assertions.assertThat(JourneyTransportType.fromTrainType("TMS"))
+      .isEqualTo(JourneyTransportType.NATIONAL_CARGO_TRAIN);
+    Assertions.assertThat(JourneyTransportType.fromTrainType("roj")).isEqualTo(JourneyTransportType.REGIONAL_TRAIN);
+  }
+
+  @Test
+  void testUnknownTrainTypeIsRejected() {
+    Assertions.assertThatIllegalArgumentException().isThrownBy(() -> JourneyTransportType.fromTrainType("XYZ"));
+  }
+
+  @Tag("live")
+  @ParameterizedTest
+  @MethodSource("tools.simrail.backend.common.TimetableHolder#liveTestServerCodes")
+  void testAllTrainTypesHaveAMappedTransportType(String serverCode) {
+    var trainRuns = TimetableHolder.getServerTimetable(serverCode);
     for (var trainRun : trainRuns) {
-      var timetable = trainRun.get("timetable");
-      for (var timetableEntry : timetable) {
+      for (var timetableEntry : trainRun.get("timetable")) {
         var trainType = timetableEntry.get("trainType").asString();
-        Assertions.assertDoesNotThrow(() -> JourneyTransportType.fromTrainType(trainType));
+        Assertions.assertThatNoException()
+          .as(trainType)
+          .isThrownBy(() -> JourneyTransportType.fromTrainType(trainType));
       }
     }
   }

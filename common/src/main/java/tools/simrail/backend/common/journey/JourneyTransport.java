@@ -24,60 +24,34 @@
 
 package tools.simrail.backend.common.journey;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Information about the transport used for a journey.
+ * The identity of a train during a segment of a journey. In practice a journey always has exactly one segment, but the
+ * upstream timetable delivers the identity per timetable entry, therefore it is modeled as segments.
+ *
+ * @param segmentIndex     the index of the segment, starting at 0.
+ * @param category         the category of the train (for example {@code ROJ}).
+ * @param categoryExternal the external category of the train shown to passengers, null if not available.
+ * @param number           the number of the train.
+ * @param type             the type of transport.
+ * @param line             the line that is served by the train, null if not available.
+ * @param label            the label (name) of the train, null if not available.
+ * @param firstEventTime   the scheduled time of the first event of the segment, in the local time of the server.
+ * @param lastEventTime    the scheduled time of the last event of the segment, in the local time of the server.
  */
-@Data
-@Embeddable
-@NoArgsConstructor
-@AllArgsConstructor
-public final class JourneyTransport {
+public record JourneyTransport(
+  int segmentIndex,
+  @NonNull String category,
+  @Nullable String categoryExternal,
+  @NonNull String number,
+  @NonNull JourneyTransportType type,
+  @Nullable String line,
+  @Nullable String label,
+  @NonNull LocalDateTime firstEventTime,
+  @NonNull LocalDateTime lastEventTime
+) {
 
-  /**
-   * Category of the transport used for the journey.
-   */
-  @Column
-  private String category;
-  /**
-   * The external category of the transport, for example 'IC'. Null if the same as the internal category.
-   */
-  @Column
-  private String categoryExternal;
-  /**
-   * Number of the transport used for the journey.
-   */
-  @Column
-  private String number;
-
-  /**
-   * A higher-level category of the transport.
-   */
-  @Column
-  @Enumerated(EnumType.STRING)
-  private JourneyTransportType type;
-
-  /**
-   * Line information for repeating transports, null if no line is associated with the transport.
-   */
-  @Column
-  private String line;
-  /**
-   * Marketing name or product name of the transport.
-   */
-  @Column
-  private String label;
-
-  /**
-   * The maximum speed that this transport is allowed to drive at the associated point.
-   */
-  @Column
-  private int maxSpeed;
 }

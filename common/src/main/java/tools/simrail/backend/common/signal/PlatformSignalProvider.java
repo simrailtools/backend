@@ -26,67 +26,61 @@ package tools.simrail.backend.common.signal;
 
 import java.io.IOException;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * A service that provides platform information based on point ids and signal ids.
+ * Provides the platform and track of signals, loaded from the bundled {@code data/signals.json} file.
  */
 @Service
 public final class PlatformSignalProvider {
 
-  // visible for testing only
+  // point id -> signal id -> signal, visible for testing only
   final Map<UUID, Map<String, PlatformSignal>> signalsByPointAndId;
 
   @Autowired
-  public PlatformSignalProvider(
-    @NonNull ObjectMapper objectMapper,
+  PlatformSignalProvider(
+    @NonNull JsonMapper jsonMapper,
     @NonNull @Value("classpath:data/signals.json") Resource signalsResource
   ) throws IOException {
-    // deserialize the signals from the signals JSON bundled in the application jar file
-    // and map them in the format point id -> signal id -> signal
-    var signalListType = objectMapper.getTypeFactory().constructCollectionType(List.class, PlatformSignal.class);
+    var signalListType = jsonMapper.getTypeFactory().constructCollectionType(List.class, PlatformSignal.class);
     try (var inputStream = signalsResource.getInputStream()) {
-      this.signalsByPointAndId = new HashMap<>();
-      List<PlatformSignal> signals = objectMapper.readValue(inputStream, signalListType);
-      for (var signal : signals) {
-        var signalMapping = this.signalsByPointAndId.computeIfAbsent(signal.getPointId(), _ -> new HashMap<>());
-        signalMapping.put(signal.getSignalId(), signal);
-      }
+      List<PlatformSignal> signals = jsonMapper.readValue(inputStream, signalListType);
+      this.signalsByPointAndId = signals.stream().collect(Collectors.groupingBy(
+        PlatformSignal::pointId,
+        Collectors.toMap(PlatformSignal::signalId, Function.identity())));
     }
   }
 
   /**
-   * Finds the information about a single signal by the point where the signal should be located and the id of the
-   * signal to get.
+   * Finds the information about a single signal by the point where the signal is located and the id of the signal.
    *
-   * @param pointId  the id of the point where the signal to get should be located.
+   * @param pointId  the id of the point where the signal is located.
    * @param signalId the id of the signal to get the information of.
    * @return an optional holding the signal info of the point and signal id, if one exists.
    */
   public @NonNull Optional<PlatformSignal> findSignalInfo(@NonNull UUID pointId, @NonNull String signalId) {
-    return Optional
-      .ofNullable(this.signalsByPointAndId.get(pointId))
-      .map(signalIdToSignalMapping -> signalIdToSignalMapping.get(signalId));
+    return Optional.ofNullable(this.signalsByPointAndId.get(pointId)).map(signalsById -> signalsById.get(signalId));
   }
 
   /**
-   * Get all platform signals for the given point id, returns an empty list if no signals are known for the point.
+   * Get all platform signals that are located at the given point.
    *
    * @param pointId the id of the point to get the signals of.
-   * @return the signals that are located at the point, an empty list if there are none.
+   * @return the signals that are located at the point, an empty collection if there are none.
    */
   public @NonNull Collection<PlatformSignal> findSignalsByPoint(@NonNull UUID pointId) {
-    var signalsByPoint = this.signalsByPointAndId.get(pointId);
-    return signalsByPoint == null ? List.of() : signalsByPoint.values();
+    var signalsById = this.signalsByPointAndId.get(pointId);
+    return signalsById == null ? List.of() : signalsById.values();
   }
 }

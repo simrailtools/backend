@@ -8,7 +8,7 @@
 
   <!-- BeforeExecutionFileFilters is required for sources that are based on java9 -->
   <module name="BeforeExecutionExclusionFileFilter">
-    <property name="fileNamePattern" value="(.*[\\/]common[\\/]proto[\\/].*$)|(module\-info\.java$)"/>
+    <property name="fileNamePattern" value="(.*[\\/]generated[\\/].*$)|(module\-info\.java$)"/>
   </module>
 
   <!-- Filters -->
@@ -77,7 +77,7 @@
     <property name="max" value="2000"/>
   </module>
   <module name="LineLength">
-    <property name="max" value="200"/>
+    <property name="max" value="140"/>
     <property name="ignorePattern" value="^package.*|^import.*|a href|http://|https://|//.*"/>
   </module>
 
@@ -98,7 +98,7 @@
       <property name="tokens" value="PACKAGE_DEF"/>
       <property name="tokens" value="ENUM_CONSTANT_DEF"/>
       <property name="tokens" value="VARIABLE_DEF"/>
-      <property name="allowSamelineSingleParameterlessAnnotation" value="false"/>
+      <property name="allowSamelineSingleParameterlessAnnotation" value="true"/>
     </module>
     <module name="AnnotationOnSameLine">
       <!-- we can not use it as it conflicts with AnnotationLocation -->
@@ -190,6 +190,7 @@
     </module>
 
     <!-- Coding -->
+    <module name="AnnotatedDeclarationVisibility"/>
     <module name="ArrayTrailingComma"/>
     <module name="AvoidDoubleBraceInitialization"/>
     <module name="AvoidNoArgumentSuperConstructorCall"/>
@@ -201,6 +202,7 @@
     <module name="DefaultComesLast"/>
     <module name="EmptyStatement"/>
     <module name="EqualsHashCode"/>
+    <module name="ExpressionOverBlockLambda"/>
     <module name="FallThrough"/>
     <module name="IllegalCatch">
       <property name="illegalClassNames"
@@ -287,6 +289,7 @@
     <module name="UnnecessarySemicolonAfterTypeMemberDeclaration"/>
     <module name="UnnecessarySemicolonInEnumeration"/>
     <module name="UnnecessarySemicolonInTryWithResources"/>
+    <module name="UnnecessaryTypeArgumentsWithRecordPattern"/>
     <module name="UnusedCatchParameterShouldBeUnnamed"/>
     <module name="UnusedLambdaParameterShouldBeUnnamed"/>
     <module name="UnusedTryResourceShouldBeUnnamed"/>
@@ -301,6 +304,7 @@
     </module>
 
     <!-- Imports -->
+    <module name="AvoidModuleImport"/>
     <module name="AvoidStarImport"/>
     <module name="AvoidStaticImport"/>
     <module name="CustomImportOrder">
@@ -311,10 +315,15 @@
     </module>
     <module name="IllegalImport"/>
     <module name="RedundantImport"/>
+    <module name="UnnecessaryFullyQualifiedType"/>
     <module name="UnusedImports"/>
 
     <!-- Javadoc Comments -->
     <module name="AtclauseOrder"/>
+    <module name="IllegalBlockTag"/>
+    <module name="InappropriateJavadocBlockTagsOnField"/>
+    <module name="InappropriateJavadocBlockTagsOnPackage"/>
+    <module name="InappropriateJavadocBlockTagsOnType"/>
     <module name="InvalidJavadocPosition"/>
     <module name="JavadocBlockTagLocation">
       <property name="tags" value="author, deprecated, exception, hidden, param, provides"/>
@@ -322,17 +331,23 @@
       <property name="tags" value="uses, version"/>
     </module>
     <module name="JavadocContentLocation"/>
+    <module name="JavadocEndCommentDelimiter"/>
+    <module name="JavadocLinkFirstOccurrence"/>
+    <module name="JavadocLinkWellKnownApi"/>
     <module name="JavadocMissingLeadingAsterisk"/>
     <module name="JavadocLeadingAsteriskAlign"/>
     <module name="JavadocMissingWhitespaceAfterAsterisk"/>
-    <module name="PreferLiteralJavadocInlineTag"/>
-    <module name="JavadocType">
-      <property name="allowMissingParamTags" value="true"/>
-    </module>
+    <module name="JavadocNoErrorInThrowsTag"/>
+    <module name="JavadocRegexp"/>
+    <module name="JavadocSeeTagOrder"/>
+    <module name="JavadocThrowsOrder"/>
+    <module name="JavadocType"/>
     <module name="NonEmptyAtclauseDescription"/>
     <module name="SingleLineJavadoc"/>
     <module name="WriteTag"/>
     <module name="SummaryJavadoc"/>
+    <module name="PreferLiteralJavadocInlineTag"/>
+    <module name="PreferCodeOrSnippetJavadocInlineTag"/>
     <module name="RequireEmptyLineBeforeBlockTagGroup"/>
 
     <!-- Misc -->
@@ -351,13 +366,17 @@
       <property name="arrayInitIndent" value="2"/>
     </module>
     <module name="OuterTypeFilename"/>
+    <module name="MultilineCommentLeadingAsteriskPresence"/>
     <module name="UpperEll"/>
 
     <!-- Modifiers -->
     <module name="ModifierOrder"/>
     <module name="RedundantModifier">
-      <property name="jdkVersion" value="26"/>
+      <property name="jdkVersion" value="27"/>
     </module>
+
+    <!-- Modules -->
+    <module name="ModuleDirectiveOrder"/>
 
     <!-- Naming Conventions -->
     <module name="AbbreviationAsWordInName">
@@ -365,16 +384,24 @@
       <property name="ignoreStatic" value="false"/>
       <property name="allowedAbbreviationLength" value="3"/>
     </module>
-    <module name="ClassTypeParameterName"/>
-    <module name="RecordTypeParameterName"/>
+    <module name="ClassTypeParameterName">
+      <property name="format" value="^[A-Z]{1,3}$"/>
+    </module>
+    <module name="RecordTypeParameterName">
+      <property name="format" value="^[A-Z]{1,3}$"/>
+    </module>
     <module name="RecordComponentName"/>
     <module name="ConstantName"/>
-    <module name="InterfaceTypeParameterName"/>
+    <module name="InterfaceTypeParameterName">
+      <property name="format" value="^[A-Z]{1,3}$"/>
+    </module>
     <module name="LocalFinalVariableName"/>
     <module name="LocalVariableName"/>
     <module name="MemberName"/>
     <module name="MethodName"/>
-    <module name="MethodTypeParameterName"/>
+    <module name="MethodTypeParameterName">
+      <property name="format" value="^[A-Z]{1,3}$"/>
+    </module>
     <module name="PackageName"/>
     <module name="ParameterName"/>
     <module name="LambdaParameterName"/>
@@ -479,7 +506,13 @@
       <property name="validateComments" value="false"/>
     </module>
     <module name="TypecastParenPad"/>
+    <module name="TypeBodyPadding">
+      <property name="skipInner" value="false"/>
+      <property name="atEndOfBody" value="false"/>
+      <property name="tokens" value="CLASS_DEF, INTERFACE_DEF, RECORD_DEF, ANNOTATION_DEF"/>
+    </module>
     <module name="WhitespaceAfter"/>
     <module name="WhitespaceAround"/>
+    <module name="WhitespaceBeforeEmptyBody"/>
   </module>
 </module>

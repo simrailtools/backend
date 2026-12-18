@@ -20,6 +20,20 @@ A public api instance is hosted at [apis.simrail.tools](https://apis.simrail.too
 can be found on [simrail.tools](https://simrail.tools) (source code for the web frontend is available
 on [GitHub](https://github.com/simrailtools/frontend) too!).
 
+### Modules
+
+| Module                | Description                                                                                   |
+|-----------------------|-----------------------------------------------------------------------------------------------|
+| `build-logic`         | Gradle convention plugins shared by all modules                                               |
+| `common`              | Static base data (points, railcars, signals, ...), the event bus protocol and live data cache |
+| `database`            | Database schema (`database/flyway`) and the jOOQ code generated from it                       |
+| `external-api-client` | Clients for the upstream apis (SimRail, Steam, PlayerDB, BRouter, ...)                        |
+| `info-collector`      | The collector service                                                                         |
+| `rest-api`            | The api service, implementing the OpenAPI spec in `.openapi/sit-api.yaml`                  |
+
+The api is designed spec first: the routes and models are generated from the OpenAPI spec, the documentation is
+served at `/docs` by each api instance.
+
 ### Getting Started (Development)
 
 Local development on the application is fairly easy.
@@ -27,6 +41,10 @@ Local development on the application is fairly easy.
 1. start all necessary docker containers (defined in `.dev/docker-compose.yml`) using `make up_dev_d`
 2. run the collector and/or api application from your IDE (ensure that the `common` and `dev` spring profiles are
    active, these already contain all the connection information for the databases)
+
+The project requires Java 27 (with preview features enabled). Use `./gradlew build` to compile and run all tests (the
+tests use [Testcontainers](https://testcontainers.com), so docker must be available). Tests that call the real upstream
+apis are excluded from the normal build and can be executed using `./gradlew liveTest`.
 
 Everything is secured using the same password and credentials to ease local development. The username is always `stb`,
 the password being `stb_very_secu1e_passw0rd`.
@@ -43,8 +61,8 @@ The following services are started in docker:
 
 Note that metric scraping only works correctly if the collector runs on port 8080 and the api on port 8081. Also, the
 database schema is initialized by the collector service only (the initial schema and migrations are located in the
-`.flyway` directory, (as the name suggests) this project uses [Flyway](https://flywaydb.org) for database initialization
-and migration).
+`database/flyway` directory, this project uses [Flyway](https://flywaydb.org) for database initialization and
+migration).
 
 ### Updating the base data
 

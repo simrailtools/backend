@@ -25,45 +25,23 @@
 package tools.simrail.backend.external.srpanel.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
 /**
  * Information about a multiplayer server provided officially by SimRail.
+ *
+ * @param id     the id of the server. Is a mongo object id.
+ * @param code   the code of the server which can be used to retrieve additional data from api.
+ * @param name   the full display name of the server.
+ * @param region the region where the server is located.
+ * @param online if the server is currently active and online.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPanelServer {
-
-  /**
-   * The id of the server. Is a mongo object id.
-   */
-  @JsonProperty("id")
-  private String id;
-
-  /**
-   * The code of the server which can be used to retrieve additional data from api.
-   */
-  @JsonProperty("ServerCode")
-  private String code;
-  /**
-   * The full display name of the server.
-   */
-  @JsonProperty("ServerName")
-  private String name;
-
-  /**
-   * The region where the server is located.
-   */
-  @JsonProperty("ServerRegion")
-  private Region region;
-  /**
-   * If the server is currently active and online.
-   */
-  @JsonProperty("IsActive")
-  private boolean online;
+public record SimRailPanelServer(
+  @JsonProperty("id") String id,
+  @JsonProperty("ServerCode") String code,
+  @JsonProperty("ServerName") String name,
+  @JsonProperty("ServerRegion") Region region,
+  @JsonProperty("IsActive") boolean online
+) {
 
   /**
    * The possible regions where servers can be located.

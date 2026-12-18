@@ -1,13 +1,13 @@
 name: simrail-tools-backend
 services:
   postgres:
-    image: docker.io/postgres:18-trixie
+    image: docker.io/postgres:19-trixie
     restart: unless-stopped
     shm_size: 128mb
     ports:
       - "127.0.0.1:51800:5432"
     volumes:
-      - "./volumes/postgres-data:/var/lib/postgresql"
+      - "postgres-data:/var/lib/postgresql"
     command: >
       -c timezone=UTC
       -c max_connections=200
@@ -19,6 +19,11 @@ services:
       POSTGRES_USER: "stb"
       POSTGRES_PASSWORD: "stb_very_secu1e_passw0rd"
       POSTGRES_DB: "simrailtools"
+    healthcheck:
+      timeout: 5s
+      interval: 2s
+      retries: 30
+      test: [ "CMD", "pg_isready", "-U", "stb", "-d", "simrailtools" ]
 
   valkey:
     image: docker.io/valkey/valkey:9-trixie
@@ -26,7 +31,7 @@ services:
     ports:
       - "127.0.0.1:51801:6379"
     volumes:
-      - "./volumes/valkey-data:/data"
+      - "valkey-data:/data"
     command: >
       valkey-server
       --appendonly yes
@@ -34,6 +39,11 @@ services:
       --protected-mode yes
       --user default on \>stb_very_secu1e_passw0rd allkeys +@all
       --user stb on \>stb_very_secu1e_passw0rd allkeys +@all -@admin -@dangerous -@pubsub
+    healthcheck:
+      timeout: 5s
+      interval: 2s
+      retries: 30
+      test: [ "CMD", "valkey-cli", "--no-auth-warning", "-a", "stb_very_secu1e_passw0rd", "ping" ]
 
   nats:
     image: docker.io/nats:2-scratch
@@ -51,8 +61,10 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:51810:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
-      - "./volumes/prometheus-data:/prometheus"
+      - "prometheus-data:/prometheus"
       - "./conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
 
   grafana:
@@ -66,6 +78,12 @@ services:
       GF_SECURITY_ADMIN_USER: "stb"
       GF_SECURITY_ADMIN_PASSWORD: "stb_very_secu1e_passw0rd"
     volumes:
-      - "./volumes/grafana-data:/var/lib/grafana"
+      - "grafana-data:/var/lib/grafana"
       - "./conf/grafana/dashboards:/etc/grafana/dashboards"
       - "./conf/grafana/provisioning:/etc/grafana/provisioning"
+
+volumes:
+  valkey-data:
+  grafana-data:
+  postgres-data:
+  prometheus-data:

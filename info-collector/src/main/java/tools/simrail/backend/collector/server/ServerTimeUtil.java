@@ -24,16 +24,15 @@
 
 package tools.simrail.backend.collector.server;
 
-import feign.Response;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 
+/**
+ * Utilities to calculate the offset of the time on a server from the real time.
+ */
 final class ServerTimeUtil {
 
   private ServerTimeUtil() {
@@ -41,35 +40,29 @@ final class ServerTimeUtil {
   }
 
   /**
-   * Calculates the seconds between the server time and UTC from the given time endpoint http response.
+   * Calculates the seconds between the server time and UTC from the given time endpoint http response. The time when
+   * the response was sent is taken from the date header of the response.
    *
    * @param serverTimeResponse the response from the SimRail api time endpoint.
-   * @return the time difference between UTC and the server time, in seconds.
+   * @return the time difference between UTC and the server time in seconds, null if the server is offline.
+   * @throws IllegalArgumentException if the response is not a valid server time response.
    */
-  public static @Nullable Long calculateTimezoneOffsetSeconds(@NonNull Response serverTimeResponse) {
-    try (var bodyStream = serverTimeResponse.body().asInputStream()) {
-      // parse the server time returned in the response body
-      var serverTimeBytes = bodyStream.readAllBytes();
-      var serverTimeString = new String(serverTimeBytes, StandardCharsets.UTF_8);
-      var serverTimeMillis = Long.parseLong(serverTimeString);
-      if (serverTimeMillis == -1) {
-        // api responds with -1 if the server is offline, cannot parse time in that case
-        return null;
-      }
-
-      // parse the date when the server sent the response (current time)
-      var dateValues = serverTimeResponse.headers().get(HttpHeaders.DATE);
-      var dateValue = dateValues.iterator().next();
-      var responseDate = ZonedDateTime.parse(dateValue, DateTimeFormatter.RFC_1123_DATE_TIME);
-      var responseInstant = responseDate.toInstant();
-
-      // calculate the time difference between the realtime and server time in seconds
-      var serverTime = Instant.ofEpochMilli(serverTimeMillis);
-      var between = Duration.between(responseInstant, serverTime);
-      return between.toSeconds();
-    } catch (Exception exception) {
-      throw new IllegalStateException("Unable to parse server time response", exception);
+  public static @Nullable Long calculateTimezoneOffsetSeconds(@NonNull ResponseEntity<String> serverTimeResponse) {
+    var body = serverTimeResponse.getBody();
+    var responseDateMillis = serverTimeResponse.getHeaders().getDate();
+    if (body == null || responseDateMillis == -1) {
+      throw new IllegalArgumentException("Server time response is missing the body or the date header");
     }
+
+    var serverTimeMillis = parseServerTimeMillis(body);
+    if (serverTimeMillis == -1) {
+      // api responds with -1 if the server is offline, cannot calculate the offset in that case
+      return null;
+    }
+
+    var responseTime = Instant.ofEpochMilli(responseDateMillis);
+    var serverTime = Instant.ofEpochMilli(serverTimeMillis);
+    return Duration.between(responseTime, serverTime).toSeconds();
   }
 
   /**
@@ -79,6 +72,21 @@ final class ServerTimeUtil {
    * @return the closest hour value based on the given seconds.
    */
   public static int convertToHours(long seconds) {
-    return (int) Math.round(seconds / 3600.0); // 3600 - 1 hour in seconds
+    return (int) Math.round(seconds / 3600.0);
+  }
+
+  /**
+   * Parses the server time millis from the given response body.
+   *
+   * @param body the body of the server time response.
+   * @return the parsed server time millis.
+   * @throws IllegalArgumentException if the given body is not a number.
+   */
+  private static long parseServerTimeMillis(@NonNull String body) {
+    try {
+      return Long.parseLong(body.strip());
+    } catch (NumberFormatException exception) {
+      throw new IllegalArgumentException("Server time response body is not a number: " + body, exception);
+    }
   }
 }

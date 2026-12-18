@@ -25,15 +25,15 @@
 package tools.simrail.backend.common.signal;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -42,9 +42,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.simrail.backend.common.TimetableHolder;
 import tools.simrail.backend.common.point.SimRailPointProvider;
 import tools.simrail.backend.common.util.RomanNumberConverter;
@@ -54,7 +54,7 @@ import tools.simrail.backend.common.util.RomanNumberConverter;
   PlatformSignalProvider.class,
   JacksonAutoConfiguration.class,
 })
-public class PlatformSignalProviderTest {
+class PlatformSignalProviderTest {
 
   @Autowired
   private SimRailPointProvider pointProvider;
@@ -75,32 +75,25 @@ public class PlatformSignalProviderTest {
 
   @Test
   void testAllSignalMappingsWereLoaded() {
-    var signalCount = this.signalProvider.signalsByPointAndId.values()
-      .stream()
-      .mapToInt(Map::size)
-      .sum();
-    Assertions.assertEquals(835, signalCount);
+    var signalCount = this.signalProvider.signalsByPointAndId.values().stream().mapToInt(Map::size).sum();
+    Assertions.assertThat(signalCount).isEqualTo(1027);
   }
 
   @Test
   void testAllSignalNamesAreUnique() throws IOException {
-    var jsonMapper = new JsonMapper();
     var seenSignalIdsByPoint = new HashMap<String, Set<String>>();
     try (var stream = this.signalsResource.getInputStream()) {
-      var signals = jsonMapper.readTree(stream);
+      var signals = JsonMapper.shared().readTree(stream);
       for (var signal : signals) {
         var signalId = signal.get("id").asString();
         var pointId = signal.get("point_id").asString();
-        Assertions.assertFalse(signalId.isBlank());
-        Assertions.assertFalse(pointId.isBlank());
+        Assertions.assertThat(signalId).isNotBlank();
+        Assertions.assertThat(pointId).isNotBlank();
 
         var seenSignalIds = seenSignalIdsByPoint.computeIfAbsent(pointId, _ -> new HashSet<>());
-        Assertions.assertTrue(seenSignalIds.add(signalId), signalId);
-
-        var track = signal.get("track").asInt();
-        var platform = signal.get("platform").asInt();
-        Assertions.assertTrue(track > 0, signalId);
-        Assertions.assertTrue(platform > 0, signalId);
+        Assertions.assertThat(seenSignalIds.add(signalId)).as("duplicate signal %s", signalId).isTrue();
+        Assertions.assertThat(signal.get("track").asInt()).as(signalId).isPositive();
+        Assertions.assertThat(signal.get("platform").asInt()).as(signalId).isPositive();
       }
     }
   }
@@ -108,12 +101,19 @@ public class PlatformSignalProviderTest {
   @ParameterizedTest
   @MethodSource("signalPointSource")
   void testFindSignal(UUID pointId, String signalId) {
-    var signalInfo = this.signalProvider.findSignalInfo(pointId, signalId);
-    Assertions.assertTrue(signalInfo.isPresent());
+    Assertions.assertThat(this.signalProvider.findSignalInfo(pointId, signalId)).isPresent();
   }
 
   @Test
-  void testAllScheduledPlatformsHaveASignalMapping() throws IOException {
+  void testFindSignalsByUnknownPoint() {
+    Assertions.assertThat(this.signalProvider.findSignalsByPoint(UUID.randomUUID())).isEmpty();
+  }
+
+  @Tag("live")
+  @ParameterizedTest
+  @MethodSource("tools.simrail.backend.common.TimetableHolder#liveTestServerCodes")
+  void testAllScheduledPlatformsHaveASignalMapping(String serverCode) throws IOException {
+    var validateMultiSignalPlatforms = serverCode.equals("de1");
     var invalidPoints = Set.of(
       "Mąkołowiec" // junction
     );
@@ -122,50 +122,53 @@ public class PlatformSignalProviderTest {
     );
 
     var missingPoints = new HashSet<String>();
-    var trainRuns = TimetableHolder.getDefaultServerTimetable();
+    var trainRuns = TimetableHolder.getServerTimetable(serverCode);
     for (var trainRun : trainRuns) {
-      var timetable = (ArrayNode) trainRun.get("timetable");
-      for (var timetableEntry : timetable) {
+      for (var timetableEntry : trainRun.get("timetable")) {
         var stopType = timetableEntry.get("stopType").asString();
         var pointName = timetableEntry.get("nameOfPoint").asString();
         var platformString = timetableEntry.get("platform").stringValue(null);
-        if (stopType.equals("CommercialStop")
-          && platformString != null
-          && !missingPoints.contains(pointName)
-          && !invalidPoints.contains(pointName)) {
-          // get the point associated with the stop
-          var point = this.pointProvider.findPointByName(pointName);
-          Assertions.assertTrue(point.isPresent(), "Missing point " + pointName);
+        if (!stopType.equals("CommercialStop")
+          || platformString == null
+          || missingPoints.contains(pointName)
+          || invalidPoints.contains(pointName)) {
+          continue;
+        }
 
-          // get the track information of the stop and the signal info for the point
-          var track = timetableEntry.get("track").asInt();
-          var platform = RomanNumberConverter.decodeRomanNumber(platformString);
-          var signalsOfPoint = this.signalProvider.signalsByPointAndId.get(point.get().getId());
-          if (signalsOfPoint == null) {
-            missingPoints.add(pointName);
-            continue;
-          }
+        // get the point associated with the stop
+        var point = this.pointProvider.findPointByName(pointName);
+        Assertions.assertThat(point).as("point %s", pointName).isPresent();
 
-          // find the signal info for the track and validate it's present
-          var signalInfo = signalsOfPoint.values().stream()
-            .filter(signal -> signal.getTrack() == track && signal.getPlatform() == platform)
-            .toList();
-          if (pointsWithMultipleSignalsForSameTrack.contains(pointName)) {
-            Assertions.assertFalse(signalInfo.isEmpty(), point.get().getName());
-          } else {
-            Assertions.assertTrue(
-              signalInfo.size() <= 2,
-              () -> String.format("Bad mapping for %s [P: %s, T: %s]", pointName, platform, track));
+        // get the track information of the stop and the signal info for the point
+        var track = timetableEntry.get("track").asInt();
+        var platform = RomanNumberConverter.decodeRomanNumber(platformString);
+        var signalsOfPoint = this.signalProvider.signalsByPointAndId.get(point.get().id());
+        if (signalsOfPoint == null) {
+          missingPoints.add(pointName);
+          continue;
+        }
+
+        // find the signal info for the track and validate it's present
+        var matchingSignals = signalsOfPoint.values().stream()
+          .filter(signal -> signal.track() == track && signal.platform() == platform)
+          .toList();
+        if (pointsWithMultipleSignalsForSameTrack.contains(pointName)) {
+          if (validateMultiSignalPlatforms) {
+            Assertions.assertThat(matchingSignals).as(pointName).isNotEmpty();
           }
+        } else {
+          Assertions.assertThat(matchingSignals)
+            .as("Bad mapping for %s [P: %s, T: %s]", pointName, platform, track)
+            .hasSizeLessThanOrEqualTo(2);
         }
       }
     }
 
-    var knownMissingMappings = Files.readAllLines(Path.of("src/test/resources/missing_signal_mappings.txt"));
+    var knownMissingMappings = new ClassPathResource("missing_signal_mappings.txt")
+      .getContentAsString(StandardCharsets.UTF_8)
+      .lines()
+      .toList();
     knownMissingMappings.forEach(missingPoints::remove);
-    Assertions.assertTrue(missingPoints.isEmpty(), () -> {
-      var joinedStationNames = String.join(", ", missingPoints);
-      return "Found unexpected count of stations without platform signal info: " + joinedStationNames;
-    });
+    Assertions.assertThat(missingPoints).as("unexpected stations without platform signal info").isEmpty();
   }
 }

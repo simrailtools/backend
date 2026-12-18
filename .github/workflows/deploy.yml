@@ -10,45 +10,127 @@ on:
         description: Data-Collector
 
 concurrency:
-  cancel-in-progress: true
-  group: deploy-${{ github.ref }}
+  group: deploy
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  deploy_api:
+  prepare:
     runs-on: ubuntu-latest
-    name: Deploy Rest API
-    if: ${{ github.event.inputs.api == 'true' }}
+    name: Prepare Deployment
+    outputs:
+      apps: ${{ steps.select.outputs.apps }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Push to Dokku
-        uses: dokku/github-action@master
-        with:
-          branch: main
-          git_push_flags: --force
-          ssh_private_key: ${{ secrets.DOKKU_PRIVATE_KEY }}
-          git_remote_url: 'ssh://dokku@${{ secrets.DOKKU_HOST }}:22/sit-api'
+      - name: Determine Version
+        id: version
+        run: |
+          DATE="$(date -u +%Y.%m.%d)"
+          RUN="$(( $(git ls-remote --tags origin "refs/tags/${DATE}.*" | wc -l) + 1 ))"
+          echo "version=${DATE}.${RUN}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-  deploy_datacollect:
+      - name: Select apps to deploy
+        id: select
+        env:
+          DEPLOY_API: ${{ inputs.api }}
+          DEPLOY_COLLECTOR: ${{ inputs.collector }}
+        run: |
+          apps='[]'
+          if [ "$DEPLOY_API" = "true" ]; then
+            apps=$(jq -c '. + [{"name": "Rest API", "module": "rest-api", "image_name": "sit-api"}]' <<< "$apps")
+          fi
+          if [ "$DEPLOY_COLLECTOR" = "true" ]; then
+            apps=$(jq -c '. + [{"name": "Data Collector", "module": "info-collector", "image_name": "sit-info-collector"}]' <<< "$apps")
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
+  publish:
     runs-on: ubuntu-latest
-    name: Deploy Data Collector
-    if: ${{ github.event.inputs.collector == 'true' }}
+    name: Publish ${{ matrix.app.name }}
+    needs: prepare
+    if: ${{ needs.prepare.outputs.apps != '[]' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    env:
+      MODULE: ${{ matrix.app.module }}
+      IMAGE_NAME: ${{ matrix.app.image_name }}
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Push to Dokku
-        uses: dokku/github-action@master
+      - name: Determine Build Time
+        id: build_time
+        run: echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
         with:
-          branch: main
-          git_push_flags: --force
-          ssh_private_key: ${{ secrets.DOKKU_PRIVATE_KEY }}
-          git_remote_url: 'ssh://dokku@${{ secrets.DOKKU_HOST }}:22/sit-collector'
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker BuildX
+        uses: docker/setup-buildx-action@v4
+        with:
+          version: latest
+
+      - name: Publish to GitHub Container Registry
+        uses: docker/build-push-action@v7
+        with:
+          push: true
+          sbom: false
+          provenance: false
+          context: .
+          file: ${{ env.MODULE }}/Dockerfile
+          platforms: |
+            linux/amd64
+            linux/arm64
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.build_time.outputs.created }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest
+            ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:${{ env.VERSION }}
+
+      - name: Cleanup old images from GHCR
+        uses: snok/container-retention-policy@v3.1.0
+        with:
+          account: ${{ github.repository_owner }}
+          token: ${{ secrets.GHCR_CLEANUP_PAT }}
+          cut-off: 60s
+          keep-n-most-recent: 3
+          image-tags: "!latest"
+          image-names: ${{ env.IMAGE_NAME }}
+
+  tag:
+    runs-on: ubuntu-latest
+    name: Push Version Tag
+    needs: [ prepare, publish ]
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Push Version Tag
+        run: |
+          git tag "$VERSION"
+          git push origin "refs/tags/$VERSION"

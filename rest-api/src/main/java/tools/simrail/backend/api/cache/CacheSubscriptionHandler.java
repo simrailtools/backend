@@ -41,7 +41,8 @@ import tools.simrail.backend.common.event.EventSubjectFactory;
 import tools.simrail.backend.common.proto.EventBusProto;
 
 /**
- * Handles the initial subscription to the nats topic for each cache.
+ * Keeps the local live data caches in sync with the collector. On startup each cache is hydrated from Valkey, afterward
+ * it is updated from the update and removal frames that the collector publishes via nats.
  */
 @Component
 final class CacheSubscriptionHandler implements ApplicationListener<ApplicationReadyEvent> {
@@ -66,83 +67,67 @@ final class CacheSubscriptionHandler implements ApplicationListener<ApplicationR
     this.dispatchPostDataCache = dispatchPostDataCache;
   }
 
-  /**
-   * {@inheritDoc}
-   */
   @Override
   public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
-    var serverUpdateSubject = EventSubjectFactory.createServerUpdateSubjectV1("*");
-    var serverRemoveSubject = EventSubjectFactory.createServerRemoveSubjectV1("*");
     this.subscribeToCacheUpdates(
       this.serverDataCache,
-      serverUpdateSubject,
-      serverRemoveSubject,
+      EventSubjectFactory.createServerUpdateSubjectV1("*"),
+      EventSubjectFactory.createServerRemoveSubjectV1("*"),
       EventBusProto.ServerRemoveFrame.parser(),
       EventBusProto.ServerRemoveFrame::getServerId);
-
-    var journeyUpdateSubject = EventSubjectFactory.createJourneyUpdateSubjectV1("*", "*");
-    var journeyRemoveSubject = EventSubjectFactory.createJourneyRemoveSubjectV1("*", "*");
     this.subscribeToCacheUpdates(
       this.journeyDataCache,
-      journeyUpdateSubject,
-      journeyRemoveSubject,
+      EventSubjectFactory.createJourneyUpdateSubjectV1("*", "*"),
+      EventSubjectFactory.createJourneyRemoveSubjectV1("*", "*"),
       EventBusProto.JourneyRemoveFrame.parser(),
       EventBusProto.JourneyRemoveFrame::getJourneyId);
-
-    var postUpdateSubject = EventSubjectFactory.createDispatchPostUpdateSubjectV1("*", "*");
-    var postRemoveSubject = EventSubjectFactory.createDispatchPostRemoveSubjectV1("*", "*");
     this.subscribeToCacheUpdates(
       this.dispatchPostDataCache,
-      postUpdateSubject,
-      postRemoveSubject,
+      EventSubjectFactory.createDispatchPostUpdateSubjectV1("*", "*"),
+      EventSubjectFactory.createDispatchPostRemoveSubjectV1("*", "*"),
       EventBusProto.DispatchPostRemoveFrame.parser(),
       EventBusProto.DispatchPostRemoveFrame::getPostId);
   }
 
   /**
-   * Subscribes the given cache to updates using the nats connection. Before subscribing, the cache data will be pulled
-   * from the remote storage to get the cache hydrated.
+   * Hydrates the given cache from Valkey and subscribes it to the update and removal frames of its data.
    *
-   * @param dataCache                      the cache to subscribe to updates.
-   * @param dataUpdateSubject              the subject to use for the update subscription.
-   * @param dataRemoveSubject              the subject to use for the removal subscription.
-   * @param removeFrameParser              the parser for the remove frames for data.
-   * @param removeFramePrimaryKeyExtractor the extractor for the id to remove based on the remove frame.
-   * @param <T>                            the type of data being cached.
-   * @param <R>                            the type of the remove update frames.
+   * @param dataCache           the cache to keep in sync.
+   * @param updateSubject       the subject on which the update frames are published.
+   * @param removeSubject       the subject on which the removal frames are published.
+   * @param removeFrameParser   the parser for the removal frames.
+   * @param removedKeyExtractor extracts the primary key of the removed data from a removal frame.
+   * @param <T>                 the type of the cached data.
+   * @param <R>                 the type of the removal frames.
    */
   private <T extends MessageLite, R extends MessageLite> void subscribeToCacheUpdates(
     @NonNull DataCache<T> dataCache,
-    @NonNull String dataUpdateSubject,
-    @NonNull String dataRemoveSubject,
+    @NonNull String updateSubject,
+    @NonNull String removeSubject,
     @NonNull Parser<R> removeFrameParser,
-    @NonNull Function<R, String> removeFramePrimaryKeyExtractor
+    @NonNull Function<R, String> removedKeyExtractor
   ) {
-    // hydrate the cache before subscribing
+    // hydrate before subscribing, updates received afterward are newer than the hydrated data
     dataCache.pullCacheFromStorage();
 
-    // subscribe the dispatcher to the updates of data (primary cached data)
     var dispatcher = this.connection.createDispatcher();
-    dispatcher.subscribe(dataUpdateSubject, msg -> {
+    dispatcher.subscribe(updateSubject, message -> {
       try {
-        var updateFrame = dataCache.getMessageParser().parseFrom(msg.getData());
+        var updateFrame = dataCache.getMessageParser().parseFrom(message.getData());
         dataCache.updateLocalValue(updateFrame);
       } catch (Exception exception) {
-        LOGGER.warn("Failed to handle cache data update frame (topic: {})", msg.getSubject(), exception);
+        LOGGER.warn("Failed to handle cache update frame (subject: {})", message.getSubject(), exception);
       }
     });
-
-    // subscribe the dispatcher to the removals of data
-    dispatcher.subscribe(dataRemoveSubject, msg -> {
+    dispatcher.subscribe(removeSubject, message -> {
       try {
-        var removeFrame = removeFrameParser.parseFrom(msg.getData());
-        var primaryCacheKey = removeFramePrimaryKeyExtractor.apply(removeFrame);
-        dataCache.removeLocallyByPrimaryKey(primaryCacheKey);
+        var removeFrame = removeFrameParser.parseFrom(message.getData());
+        dataCache.removeLocallyByPrimaryKey(removedKeyExtractor.apply(removeFrame));
       } catch (Exception exception) {
-        LOGGER.warn("Failed to handle cache data remove frame (topic: {})", msg.getSubject(), exception);
+        LOGGER.warn("Failed to handle cache removal frame (subject: {})", message.getSubject(), exception);
       }
     });
 
-    LOGGER.info("Hydrated and registered update listener for cache {}", dataCache.getName());
+    LOGGER.info("Hydrated and subscribed to updates of cache {}", dataCache.getName());
   }
 }

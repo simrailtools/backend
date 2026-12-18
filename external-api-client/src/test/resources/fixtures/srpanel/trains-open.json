@@ -1,0 +1,59 @@
+{
+  "result": true,
+  "data": [
+    {
+      "TrainNoLocal": "1309",
+      "TrainName": "EIJ - EIP",
+      "StartStation": "Warszawa Grochów",
+      "EndStation": "Kraków Płaszów",
+      "Vehicles": [
+        "Pendolino/ED250-018 Variant"
+      ],
+      "ServerCode": "de1",
+      "TrainData": {
+        "ControlledBySteamID": null,
+        "ControlledByXboxID": null,
+        "InBorderStationArea": false,
+        "Latititute": 51.95270538330078,
+        "Longitute": 20.463205337524414,
+        "Velocity": 200,
+        "SignalInFront": "Se_R@300,61117,6",
+        "DistanceToSignalInFront": 1086.4130859375,
+        "SignalInFrontSpeed": 32767,
+        "VDDelayedTimetableIndex": 9,
+        "RequiredMapDLCs": null
+      },
+      "RunId": "7567ce2f-87d6-499c-bf55-67d68c4cd0ec",
+      "id": "6af182e742759f03b7453054",
+      "Type": "bot"
+    },
+    {
+      "TrainNoLocal": "1417",
+      "TrainName": "EIJ - EIP",
+      "StartStation": "Warszawa Grochów",
+      "EndStation": "Bielsko-Biała Główna",
+      "Vehicles": [
+        "Pendolino/ED250-015 Variant"
+      ],
+      "ServerCode": "de1",
+      "TrainData": {
+        "ControlledBySteamID": null,
+        "ControlledByXboxID": null,
+        "InBorderStationArea": false,
+        "Latititute": 50.844539642333984,
+        "Longitute": 19.94008445739746,
+        "Velocity": 60,
+        "SignalInFront": "L4_1565@53557,365974",
+        "DistanceToSignalInFront": 1431.2623291015625,
+        "SignalInFrontSpeed": 32767,
+        "VDDelayedTimetableIndex": 17,
+        "RequiredMapDLCs": null
+      },
+      "RunId": "35260983-d16e-47eb-8eb4-ffa216344359",
+      "id": "6af182e742759f03b745305d",
+      "Type": "bot"
+    }
+  ],
+  "count": 2,
+  "description": "Ok"
+}

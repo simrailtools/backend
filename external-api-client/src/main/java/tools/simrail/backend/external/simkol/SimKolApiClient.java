@@ -24,20 +24,17 @@
 
 package tools.simrail.backend.external.simkol;
 
-import feign.Headers;
-import feign.RequestLine;
 import java.util.List;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 import tools.simrail.backend.external.simkol.model.SimKolSpeedLimit;
 
-@Headers("Accept: application/json")
+/**
+ * Client for the SimKol api, which provides community collected data about the SimRail tracks.
+ */
+@HttpExchange(accept = "application/json")
 public interface SimKolApiClient {
-
-  static @NonNull SimKolApiClient create() {
-    return FeignClientProvider.prepareJsonFeignInstance()
-      .target(SimKolApiClient.class, "https://webhost.simkol.pl");
-  }
 
   /**
    * Get the speed limits that globally apply to all tracks.
@@ -45,6 +42,6 @@ public interface SimKolApiClient {
    * @return the speed limits that globally apply to all tracks.
    */
   @NonNull
-  @RequestLine("GET /speeds.json")
+  @GetExchange("/speeds.json")
   List<SimKolSpeedLimit> getSpeedLimits();
 }

@@ -1,0 +1,12 @@
+spring:
+  flyway:
+    enabled: true
+  testcontainers:
+    beans:
+      startup: parallel
+
+sit:
+  steam:
+    api-key: 'test-api-key'
+  playerdb:
+    user-agent: 'SimRailInformationTools Backend (Tests)'

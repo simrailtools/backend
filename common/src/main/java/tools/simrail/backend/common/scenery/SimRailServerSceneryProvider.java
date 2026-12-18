@@ -32,9 +32,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import tools.simrail.backend.common.server.SimRailServerScenery;
 
+/**
+ * Provides the scenery of each SimRail server, loaded from the bundled {@code data/server_scenery.json} file.
+ */
 @Service
 public final class SimRailServerSceneryProvider {
 
@@ -42,14 +45,14 @@ public final class SimRailServerSceneryProvider {
   final Map<String, SimRailServerScenery> sceneryByServerId;
 
   @Autowired
-  public SimRailServerSceneryProvider(
-    @NonNull ObjectMapper objectMapper,
-    @Value("classpath:data/server_scenery.json") Resource sceneryResource
+  SimRailServerSceneryProvider(
+    @NonNull JsonMapper jsonMapper,
+    @NonNull @Value("classpath:data/server_scenery.json") Resource sceneryResource
   ) throws IOException {
-    var serverIdToSceneryMapType = objectMapper.getTypeFactory()
+    var serverIdToSceneryType = jsonMapper.getTypeFactory()
       .constructMapType(Map.class, String.class, SimRailServerScenery.class);
     try (var inputStream = sceneryResource.getInputStream()) {
-      this.sceneryByServerId = objectMapper.readValue(inputStream, serverIdToSceneryMapType);
+      this.sceneryByServerId = jsonMapper.readValue(inputStream, serverIdToSceneryType);
     }
   }
 

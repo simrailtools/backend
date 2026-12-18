@@ -1,0 +1,8 @@
+spring:
+  testcontainers:
+    beans:
+      startup: parallel
+
+sit:
+  scheduling:
+    enabled: false

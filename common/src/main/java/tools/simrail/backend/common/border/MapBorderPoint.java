@@ -26,33 +26,20 @@ package tools.simrail.backend.common.border;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A point on the SimRail map that is at the border of the map.
+ * A point on the SimRail map that is at the border of the playable map area.
+ *
+ * @param name               the name of the point.
+ * @param pointNames         the names of all points that are mapped to this border point.
+ * @param requiredNextPoints the points of which one must follow this point so that this point is a border point.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class MapBorderPoint {
+public record MapBorderPoint(
+  @NonNull @JsonProperty("name") String name,
+  @NonNull @JsonProperty("point_names") Set<String> pointNames,
+  @Nullable @JsonProperty("in_border_if_next") Set<String> requiredNextPoints
+) {
 
-  /**
-   * The name of the point.
-   */
-  @JsonProperty("name")
-  private String name;
-  /**
-   * The alternative names of the point.
-   */
-  @JsonProperty("point_names")
-  private Set<String> pointNames;
-  /**
-   * The points that must follow the current point to be in the border. Can be null if none are required.
-   */
-  @Nullable
-  @JsonProperty("in_border_if_next")
-  private Set<String> requiredNextPoints;
 }

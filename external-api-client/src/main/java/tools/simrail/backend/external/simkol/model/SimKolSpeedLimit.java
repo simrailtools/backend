@@ -25,40 +25,22 @@
 package tools.simrail.backend.external.simkol.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimKolSpeedLimit {
+/**
+ * A speed limit that applies to a section of a track.
+ *
+ * @param direction  the identifier of the track direction. N for northbound, P for southbound.
+ * @param lineNumber the identifier of the track in the local section.
+ * @param axisStart  the start point of the axis, given in kilometer from the track start point.
+ * @param axisEnd    the end point of the axis, given in kilometer from the track start point.
+ * @param speedLimit the allowed speed on the track.
+ */
+public record SimKolSpeedLimit(
+  @JsonProperty("track") String direction,
+  @JsonProperty("lineNo") String lineNumber,
+  @JsonProperty("axisStart") String axisStart,
+  @JsonProperty("axisEnd") String axisEnd,
+  @JsonProperty("vMax") int speedLimit
+) {
 
-  /**
-   * The identifier of the track direction. N for northbound, P for southbound.
-   */
-  @JsonProperty("track")
-  private String direction;
-  /**
-   * The identifier of the track in the local section.
-   */
-  @JsonProperty("lineNo")
-  private String lineNumber;
-
-  /**
-   * The start point of the axis, given in kilometer from the track start point.
-   */
-  @JsonProperty("axisStart")
-  private String axisStart;
-  /**
-   * The end point of the axis, given in kilometer from the track start point.
-   */
-  @JsonProperty("axisEnd")
-  private String axisEnd;
-
-  /**
-   * The allowed speed on the track.
-   */
-  @JsonProperty("vMax")
-  private int speedLimit;
 }

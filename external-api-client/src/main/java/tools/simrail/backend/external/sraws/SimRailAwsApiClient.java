@@ -24,20 +24,19 @@
 
 package tools.simrail.backend.external.sraws;
 
-import feign.Param;
-import feign.RequestLine;
-import feign.Response;
 import java.util.List;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.HttpExchange;
 import tools.simrail.backend.external.sraws.model.SimRailAwsTrainRun;
 
+/**
+ * Client for the SimRail aws api, which provides the server time information and the timetables of the servers.
+ */
+@HttpExchange("/api")
 public interface SimRailAwsApiClient {
-
-  static @NonNull SimRailAwsApiClient create() {
-    return FeignClientProvider.prepareJsonFeignInstance()
-      .target(SimRailAwsApiClient.class, "https://api.simrail.eu:8082/api");
-  }
 
   /**
    * Get the timezone offset hours of the server with the given code.
@@ -45,17 +44,19 @@ public interface SimRailAwsApiClient {
    * @param serverCode the code of the server to get the offset of.
    * @return the timezone offset hours of the requested server.
    */
-  @RequestLine("GET /getTimeZone?serverCode={serverCode}")
-  int getServerTimeOffset(@Param("serverCode") String serverCode);
+  @GetExchange("/getTimeZone")
+  int getServerTimeOffset(@RequestParam("serverCode") @NonNull String serverCode);
 
   /**
-   * Get the server time in milliseconds since the epoch.
+   * Get the server time in milliseconds since the epoch. The raw response is returned as the date header of the
+   * response is needed to calculate the offset of the server time to the real time.
    *
    * @param serverCode the code of the server to get the time of.
-   * @return the time of the requested server in millis since the epoch.
+   * @return the response holding the time of the requested server in millis since the epoch, -1 if the server is down.
    */
-  @RequestLine("GET /getTime?serverCode={serverCode}")
-  Response getServerTimeMillis(@Param("serverCode") String serverCode);
+  @NonNull
+  @GetExchange("/getTime")
+  ResponseEntity<String> getServerTimeMillis(@RequestParam("serverCode") @NonNull String serverCode);
 
   /**
    * Get all current and future scheduled train runs of a specific server.
@@ -63,8 +64,9 @@ public interface SimRailAwsApiClient {
    * @param serverCode the code of the server to get the train runs of.
    * @return all current and future train runs of the specified server.
    */
-  @RequestLine("GET /getAllTimetables?serverCode={serverCode}")
-  List<SimRailAwsTrainRun> getTrainRuns(@Param("serverCode") String serverCode);
+  @NonNull
+  @GetExchange("/getAllTimetables")
+  List<SimRailAwsTrainRun> getTrainRuns(@RequestParam("serverCode") @NonNull String serverCode);
 
   /**
    * Get the train runs (currently only returns the most recent one) of the train with the specified number.
@@ -73,6 +75,9 @@ public interface SimRailAwsApiClient {
    * @param trainNumber the number of the train to get the runs of.
    * @return the train runs of the given train on the given server.
    */
-  @RequestLine("GET /getAllTimetables?serverCode={serverCode}&train={train}")
-  List<SimRailAwsTrainRun> getTrainRuns(@Param("serverCode") String serverCode, @Param("train") String trainNumber);
+  @NonNull
+  @GetExchange("/getAllTimetables")
+  List<SimRailAwsTrainRun> getTrainRuns(
+    @RequestParam("serverCode") @NonNull String serverCode,
+    @RequestParam("train") @NonNull String trainNumber);
 }

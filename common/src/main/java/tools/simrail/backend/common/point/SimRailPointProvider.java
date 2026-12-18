@@ -25,41 +25,60 @@
 package tools.simrail.backend.common.point;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.Getter;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.index.strtree.STRtree;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import tools.simrail.backend.common.util.GeoUtil;
 
 /**
- * A service that provides information about points based on the bundles data/points.json file.
+ * Provides the points of the SimRail map, loaded from the bundled {@code data/points.json} file.
  */
-@Getter
 @Service
 public final class SimRailPointProvider {
 
-  // visible for testing only
-  final List<SimRailPoint> points;
+  private final List<SimRailPoint> points;
+  private final Map<UUID, SimRailPoint> pointsById;
+  private final Map<String, SimRailPoint> pointsByName;
+  private final LazyConstant<STRtree> boundingBoxIndex = LazyConstant.of(this::buildBoundingBoxIndex);
 
   @Autowired
-  public SimRailPointProvider(
-    @NonNull ObjectMapper objectMapper,
-    @Value("classpath:data/points.json") Resource pointsResource
+  SimRailPointProvider(
+    @NonNull JsonMapper jsonMapper,
+    @NonNull @Value("classpath:data/points.json") Resource pointsResource
   ) throws IOException {
-    var pointListType = objectMapper.getTypeFactory().constructCollectionType(List.class, SimRailPoint.class);
+    var pointListType = jsonMapper.getTypeFactory().constructCollectionType(List.class, SimRailPoint.class);
     try (var inputStream = pointsResource.getInputStream()) {
-      this.points = objectMapper.readerFor(pointListType)
-        .without(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES) // to default 'assume_correct_platform'
+      this.points = jsonMapper.readerFor(pointListType)
+        .without(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
         .readValue(inputStream);
     }
+
+    this.pointsById = this.points.stream().collect(Collectors.toMap(SimRailPoint::id, Function.identity()));
+    this.pointsByName = this.points.stream()
+      .flatMap(point -> point.pointNames().stream().map(name -> Map.entry(name, point)))
+      .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+  }
+
+  /**
+   * Get all points that are known to this provider.
+   *
+   * @return all points that are known to this provider.
+   */
+  public @NonNull List<SimRailPoint> getPoints() {
+    return this.points;
   }
 
   /**
@@ -69,29 +88,53 @@ public final class SimRailPointProvider {
    * @return an optional holding the point if one with the given internal id exists.
    */
   public @NonNull Optional<SimRailPoint> findPointByIntId(@NonNull UUID id) {
-    return this.points.stream().filter(point -> point.getId().equals(id)).findFirst();
+    return Optional.ofNullable(this.pointsById.get(id));
   }
 
   /**
-   * Finds a single point based on the given point name.
+   * Finds a single point based on one of the SimRail names of the point.
    *
    * @param name the name of the point to get.
    * @return an optional holding the point if one with the given name exists.
    */
   public @NonNull Optional<SimRailPoint> findPointByName(@NonNull String name) {
-    return this.points.stream().filter(point -> point.getPointNames().contains(name)).findFirst();
+    return Optional.ofNullable(this.pointsByName.get(name));
   }
 
   /**
-   * Finds a single point whose bounding box contains the given geo coordinate.
+   * Finds a single point whose bounding box contains the given geo coordinate. If the bounding boxes of multiple points
+   * contain the coordinate, the point that comes first in the points file is returned.
    *
    * @param longitude the longitude that should be in the bounding box of the point.
    * @param latitude  the latitude that should be in the bounding box of the point.
    * @return an optional holding the point whose bounding box contains the given coordinate if one exists.
    */
   public @NonNull Optional<SimRailPoint> findPointWherePosInBounds(double longitude, double latitude) {
-    var pointCoordinate = new Coordinate(longitude, latitude);
-    var geoPoint = GeoUtil.GEOMETRY_FACTORY.createPoint(pointCoordinate);
-    return this.points.stream().filter(point -> point.getBoundingBox().contains(geoPoint)).findFirst();
+    var coordinate = new Coordinate(longitude, latitude);
+    var geoPoint = GeoUtil.GEOMETRY_FACTORY.createPoint(coordinate);
+    List<?> candidatePointIndexes = this.boundingBoxIndex.get().query(geoPoint.getEnvelopeInternal());
+    return candidatePointIndexes.stream()
+      .map(Integer.class::cast)
+      .sorted(Comparator.naturalOrder())
+      .map(this.points::get)
+      .filter(point -> point.boundingBox().contains(geoPoint))
+      .findFirst();
+  }
+
+  /**
+   * Builds a spatial index over the bounding boxes of all points. The items in the index are the indexes of the points
+   * in the point list, which allows to keep the order of the points file when multiple bounding boxes match.
+   *
+   * @return a spatial index over the bounding boxes of all points.
+   */
+  private @NonNull STRtree buildBoundingBoxIndex() {
+    var index = new STRtree();
+    for (var pointIndex = 0; pointIndex < this.points.size(); pointIndex++) {
+      var boundingBox = this.points.get(pointIndex).boundingBox();
+      index.insert(boundingBox.envelope(), pointIndex);
+    }
+
+    index.build();
+    return index;
   }
 }

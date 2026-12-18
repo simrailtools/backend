@@ -29,8 +29,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Year;
-import java.util.HashSet;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -41,115 +41,87 @@ import tools.jackson.databind.json.JsonMapper;
   RailcarProvider.class,
   JacksonAutoConfiguration.class,
 })
-public final class RailcarProviderTest {
+class RailcarProviderTest {
+
+  private static final int MIN_PRODUCTION_YEAR = 1900;
 
   @Autowired
   private RailcarProvider railcarProvider;
 
   @Test
   void testAllRailcarsWereLoaded() {
-    var railcars = this.railcarProvider.railcars;
-    Assertions.assertEquals(152, railcars.size());
+    Assertions.assertThat(this.railcarProvider.railcars).hasSize(172);
   }
 
   @Test
   void testAllRailcarIdsAreUnique() {
-    var railcars = this.railcarProvider.railcars;
-    var seenRailcarIds = new HashSet<>();
-    for (var railcar : railcars) {
-      var railcardId = railcar.getId();
-      if (!seenRailcarIds.add(railcardId)) {
-        Assertions.fail("Found duplicate railcard id: " + railcardId);
-      }
-    }
+    Assertions.assertThat(this.railcarProvider.railcars).extracting(Railcar::id).doesNotHaveDuplicates();
   }
 
   @Test
   void testAllRailcarApiIdsAreUnique() {
-    var railcars = this.railcarProvider.railcars;
-    var seenRailcarApiIds = new HashSet<>();
-    for (var railcar : railcars) {
-      var railcardApiId = railcar.getApiId();
-      if (!seenRailcarApiIds.add(railcardApiId)) {
-        Assertions.fail("Found duplicate railcard api id: " + railcardApiId);
-      }
-    }
+    Assertions.assertThat(this.railcarProvider.railcars).extracting(Railcar::apiId).doesNotHaveDuplicates();
   }
 
   @Test
   void testAllRailcarDisplayNamesAreUnique() {
-    var railcars = this.railcarProvider.railcars;
-    var seenRailcarApiIds = new HashSet<>();
-    for (var railcar : railcars) {
-      var railcardDisplayName = railcar.getDisplayName();
-      if (!seenRailcarApiIds.add(railcardDisplayName)) {
-        Assertions.fail("Found duplicate railcard display name id: " + railcardDisplayName);
-      }
+    Assertions.assertThat(this.railcarProvider.railcars).extracting(Railcar::displayName).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void testFindRailcarByApiId() {
+    var railcar = this.railcarProvider.railcars.getFirst();
+    Assertions.assertThat(this.railcarProvider.findRailcarByApiId(railcar.apiId())).hasValue(railcar);
+    Assertions.assertThat(this.railcarProvider.findRailcarById(railcar.id())).hasValue(railcar);
+  }
+
+  @Test
+  void testAllRailcarModelsAreValid() {
+    for (var railcar : this.railcarProvider.railcars) {
+      Assertions.assertThat(railcar).as(railcar.apiId()).hasNoNullFieldsOrPropertiesExcept("name", "requiredDlcId");
+      Assertions.assertThat(railcar.weight()).as(railcar.apiId()).isGreaterThan(10);
+      Assertions.assertThat(railcar.length()).as(railcar.apiId()).isGreaterThan(1);
+      Assertions.assertThat(railcar.width()).as(railcar.apiId()).isGreaterThan(2);
+      Assertions.assertThat(railcar.maximumSpeed()).as(railcar.apiId()).isGreaterThanOrEqualTo(10);
+      this.assertValidProductionYears(railcar.productionYears());
+    }
+  }
+
+  private void assertValidProductionYears(String productionYears) {
+    if (!productionYears.contains("-")) {
+      Assertions.assertThat(Integer.parseInt(productionYears)).isGreaterThan(MIN_PRODUCTION_YEAR);
+      return;
+    }
+
+    var parts = productionYears.split("-");
+    Assertions.assertThat(parts).hasSize(2);
+    var productionStart = Integer.parseInt(parts[0]);
+    Assertions.assertThat(productionStart).isGreaterThan(MIN_PRODUCTION_YEAR);
+    if (parts[1].equals("Present")) {
+      Assertions.assertThat(productionStart).isLessThanOrEqualTo(Year.now().getValue());
+    } else {
+      Assertions.assertThat(Integer.parseInt(parts[1])).isGreaterThan(productionStart);
     }
   }
 
   @Test
-  void testAllRailcardModelsAreValid() {
-    var year1900 = Year.of(1900);
-    var railcars = this.railcarProvider.railcars;
-    for (var railcar : railcars) {
-      Assertions.assertNotNull(railcar.getId());
-      Assertions.assertNotNull(railcar.getApiId());
-      Assertions.assertNotNull(railcar.getProducer());
-      Assertions.assertNotNull(railcar.getDisplayName());
-      Assertions.assertNotNull(railcar.getTypeGroupId());
-      Assertions.assertNotNull(railcar.getDesignation());
-      Assertions.assertNotNull(railcar.getRailcarType());
-      Assertions.assertTrue(railcar.getWeight() > 10);
-      Assertions.assertTrue(railcar.getLength() > 1);
-      Assertions.assertTrue(railcar.getWidth() > 2);
-      Assertions.assertTrue(railcar.getMaximumSpeed() >= 10);
-
-      // validate the production years
-      var productionYears = railcar.getProductionYears();
-      Assertions.assertNotNull(productionYears);
-      if (productionYears.contains("-")) {
-        var parts = productionYears.split("-");
-        Assertions.assertEquals(2, parts.length);
-        var productionStart = Assertions.assertDoesNotThrow(() -> Year.parse(parts[0]));
-        Assertions.assertTrue(productionStart.isAfter(year1900));
-
-        if (parts[1].equals("Present")) {
-          var productionEnd = Year.now();
-          Assertions.assertTrue(productionStart.compareTo(productionEnd) <= 0);
-        } else {
-          var productionEnd = Assertions.assertDoesNotThrow(() -> Year.parse(parts[1]));
-          Assertions.assertTrue(productionEnd.isAfter(year1900));
-          Assertions.assertTrue(productionEnd.isAfter(productionStart));
-        }
-      } else {
-        var productionYear = Assertions.assertDoesNotThrow(() -> Year.parse(productionYears));
-        Assertions.assertTrue(productionYear.isAfter(year1900));
-      }
-    }
-  }
-
-  @Test
+  @Tag("live")
   void testRailcarsFromTrainListCanBeMapped() throws Exception {
-    var client = HttpClient.newHttpClient();
-    var request = HttpRequest.newBuilder()
-      .GET()
-      .uri(URI.create("https://panel.simrail.eu:8084/trains-open?serverCode=de1"))
-      .build();
-    var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-    Assertions.assertEquals(200, response.statusCode());
+    try (var client = HttpClient.newHttpClient()) {
+      var request = HttpRequest.newBuilder()
+        .GET()
+        .uri(URI.create("https://panel.simrail.eu:8084/trains-open?serverCode=de1"))
+        .build();
+      var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+      Assertions.assertThat(response.statusCode()).isEqualTo(200);
 
-    var mapper = new JsonMapper();
-    var responseObject = mapper.readTree(response.body());
-    var activeTrains = responseObject.get("data");
-    Assertions.assertTrue(activeTrains.isArray());
-    for (var activeTrain : activeTrains) {
-      var trainRailcars = activeTrain.get("Vehicles");
-      for (var trainRailcar : trainRailcars) {
-        var railcarDescriptor = trainRailcar.asString();
-        var railcardApiId = railcarDescriptor.split(":")[0];
-        var railcar = this.railcarProvider.findRailcarByApiId(railcardApiId);
-        Assertions.assertTrue(railcar.isPresent(), "Missing railcar " + railcardApiId);
+      var activeTrains = JsonMapper.shared().readTree(response.body()).get("data");
+      Assertions.assertThat(activeTrains.isArray()).isTrue();
+      for (var activeTrain : activeTrains) {
+        for (var trainRailcar : activeTrain.get("Vehicles")) {
+          var railcarApiId = trainRailcar.asString().split(":")[0];
+          Assertions.assertThat(this.railcarProvider.findRailcarByApiId(railcarApiId)).as(railcarApiId).isPresent();
+        }
       }
     }
   }

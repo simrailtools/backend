@@ -27,95 +27,39 @@ package tools.simrail.backend.common.point;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Set;
 import java.util.UUID;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
- * A single SimRail point information.
+ * A single point (station, stop place, junction, ...) on the SimRail map.
+ *
+ * @param name                  the display name of the point.
+ * @param id                    the internal id of the point.
+ * @param pointNames            the names used by SimRail that all map to this point, contains at least one element.
+ * @param prefix                the prefix of the point, used for example as a prefix for signal names.
+ * @param maxSpeed              the maximum speed of trains at this point.
+ * @param stopPlace             if the point is a stop place (point to stop without switches) instead of a station.
+ * @param assumeCorrectPlatform if the correct platform can be assumed if no platform signal mapping is found for the
+ *                              point. Useful if multiple platforms can reach the same signals, which makes a stable
+ *                              mapping impossible. Stop places have this assumption enabled automatically.
+ * @param country               the ISO 3166-1 alpha-3 code of the country where the point is located.
+ * @param osmNodeId             the id of the OSM node of the point.
+ * @param position              the center position (or similar) of the point.
+ * @param boundingBox           the bounding box of the point.
  */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public final class SimRailPoint {
+public record SimRailPoint(
+  @NonNull @JsonProperty("name") String name,
+  @NonNull @JsonProperty("id") UUID id,
+  @NonNull @JsonProperty("names") Set<String> pointNames,
+  @Nullable @JsonProperty("prefix") String prefix,
+  @JsonProperty("max_speed") int maxSpeed,
+  @JsonProperty("stop_place") boolean stopPlace,
+  @JsonProperty("assume_correct_platform") boolean assumeCorrectPlatform,
+  @NonNull @JsonProperty("country") String country,
+  @JsonProperty("osm_id") long osmNodeId,
+  @NonNull @JsonProperty("position") SimRailPointPosition position,
+  @NonNull @JsonProperty("bb") @JsonDeserialize(using = SimRailPointBBDeserializer.class) OptimizedBoundingBox boundingBox
+) {
 
-  /**
-   * The name of the point.
-   */
-  @NonNull
-  @JsonProperty("name")
-  private String name;
-  /**
-   * The internal id of the point.
-   */
-  @NonNull
-  @JsonProperty("id")
-  private UUID id;
-  /**
-   * The names of points that all map to this point. Contains at least one element.
-   */
-  @NonNull
-  @JsonProperty("names")
-  private Set<String> pointNames;
-
-  /**
-   * The prefix of the point, used for example as a prefix for signal names. Null if the prefix is unknown.
-   */
-  @Nullable
-  @JsonProperty("prefix")
-  private String prefix;
-  /**
-   * The maximum speed of trains at this point.
-   */
-  @JsonProperty("max_speed")
-  private int maxSpeed;
-
-  /**
-   * Indicates if the point is a stop place (point to stop without switches) or a full station.
-   */
-  @JsonProperty("stop_place")
-  private boolean stopPlace;
-  /**
-   * Marks if the correct platform can be assumed if no platform signal mapping is found for the point. This is useful
-   * in cases where multiple platforms can reach the same signals, which results in a stable mapping being impossible.
-   * Should only be set to true for stations, stop places have this assumption enabled automatically.
-   */
-  @JsonProperty("assume_correct_platform")
-  private boolean assumeCorrectPlatform;
-
-  /**
-   * The ISO 3166-1 alpha-3 country code where the point is located.
-   */
-  @NonNull
-  @JsonProperty("country")
-  private String country;
-  /**
-   * The OSM node id of the point.
-   */
-  @JsonProperty("osm_id")
-  private long osmNodeId;
-  /**
-   * The UIC reference of the point, can be null if unknown or if the point has no such ref.
-   */
-  @Nullable
-  @JsonProperty("uic_ref")
-  private String uicRef;
-
-  /**
-   * The center position (or similar) of the point.
-   */
-  @NonNull
-  @JsonProperty("position")
-  private SimRailPointPosition position;
-  /**
-   * The bounding box of the point. Each inner list element is a tuple of the longitude (first element) and the latitude
-   * (second element) of one point of the bounding box.
-   */
-  @NonNull
-  @JsonProperty("bb")
-  @JsonDeserialize(using = SimRailPointBBDeserializer.class)
-  private OptimizedBoundingBox boundingBox;
 }

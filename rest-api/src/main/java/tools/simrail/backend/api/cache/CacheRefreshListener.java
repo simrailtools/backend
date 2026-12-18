@@ -34,16 +34,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.simrail.backend.common.cache.DataCache;
 
+/**
+ * Re-hydrates all live data caches from Valkey after the nats connection was re-established, as updates published while
+ * the connection was down were missed.
+ */
 @Component
 final class CacheRefreshListener implements ConnectionListener {
 
-  private final AtomicBoolean refreshRunning;
   private final Collection<DataCache<?>> dataCaches;
+  private final AtomicBoolean refreshRunning = new AtomicBoolean(false);
 
   @Autowired
   CacheRefreshListener(@NonNull Collection<DataCache<?>> dataCaches) {
     this.dataCaches = dataCaches;
-    this.refreshRunning = new AtomicBoolean(false);
   }
 
   /**
@@ -59,7 +62,7 @@ final class CacheRefreshListener implements ConnectionListener {
    */
   @Override
   public void connectionEvent(
-    @NonNull Connection conn,
+    @NonNull Connection connection,
     @NonNull Events type,
     @NonNull Long time,
     @Nullable String uriDetails
@@ -70,19 +73,19 @@ final class CacheRefreshListener implements ConnectionListener {
   }
 
   /**
-   * Triggers a cache refresh unless a refresh is currently in flight.
+   * Re-hydrates all caches in the background, unless a refresh is already running.
    */
   private void triggerCacheRefresh() {
     if (!this.refreshRunning.compareAndSet(false, true)) {
       return;
     }
 
-    Thread.ofVirtual().start(() -> {
-      for (var cache : this.dataCaches) {
-        cache.pullCacheFromStorage();
+    Thread.ofVirtual().name("cache-refresh").start(() -> {
+      try {
+        this.dataCaches.forEach(DataCache::pullCacheFromStorage);
+      } finally {
+        this.refreshRunning.set(false);
       }
-
-      this.refreshRunning.set(false);
     });
   }
 }

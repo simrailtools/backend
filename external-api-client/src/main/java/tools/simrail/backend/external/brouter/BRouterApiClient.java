@@ -24,24 +24,46 @@
 
 package tools.simrail.backend.external.brouter;
 
-import feign.QueryMap;
-import feign.RequestLine;
+import java.util.Locale;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.NonNull;
-import tools.simrail.backend.external.FeignClientProvider;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
 import tools.simrail.backend.external.brouter.request.BRouterRouteRequest;
 
+/**
+ * Client for a BRouter instance, which calculates the routes along waypoints.
+ */
 public interface BRouterApiClient {
 
-  static @NonNull BRouterApiClient create(@NonNull String baseUrl) {
-    return FeignClientProvider.prepareFeignInstance().target(BRouterApiClient.class, baseUrl);
+  /**
+   * Requests the routing along the waypoints of the given request.
+   *
+   * @param request the request holding the routing options.
+   * @return the routing output data in the requested format.
+   */
+  default @NonNull String route(@NonNull BRouterRouteRequest request) {
+    var lonLats = request.positions().stream()
+      .map(position -> position.longitude() + "," + position.latitude())
+      .collect(Collectors.joining("|"));
+    var format = request.outputFormat().name().toLowerCase(Locale.ROOT);
+    return this.route(lonLats, request.profile(), request.alternativeMode().ordinal(), format);
   }
 
   /**
-   * Requests the routing along the given waypoints.
+   * Requests the routing along the given waypoints, using the raw parameter values expected by BRouter.
    *
-   * @param request the request holding the routing options.
-   * @return a stream of the routing output data.
+   * @param lonLats          the waypoints, formatted as {@code lon,lat} pairs separated by {@code |}.
+   * @param profile          the profile to use for routing.
+   * @param alternativeIndex the index of the alternative route to calculate, 0 for the default route.
+   * @param format           the format to return the route data in.
+   * @return the routing output data in the requested format.
    */
-  @RequestLine("GET /brouter")
-  String route(@QueryMap BRouterRouteRequest request);
+  @NonNull
+  @GetExchange("/brouter")
+  String route(
+    @RequestParam("lonlats") @NonNull String lonLats,
+    @RequestParam("profile") @NonNull String profile,
+    @RequestParam("alternativeidx") int alternativeIndex,
+    @RequestParam("format") @NonNull String format);
 }

@@ -24,55 +24,23 @@
 
 package tools.simrail.backend.external.brouter.request;
 
-import feign.Param;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.With;
-import tools.simrail.backend.external.brouter.feign.BRouterAlternativeModeExpander;
-import tools.simrail.backend.external.brouter.feign.BRouterLonLatExpander;
-import tools.simrail.backend.external.brouter.feign.BRouterOutputFormatExpander;
+import org.jspecify.annotations.NonNull;
 
-@Data
-@With
-@AllArgsConstructor
-@NoArgsConstructor(staticName = "create")
-public final class BRouterRouteRequest {
-
-  /**
-   * The positions of the waypoints on the route.
-   */
-  @Param(value = "lonlats", expander = BRouterLonLatExpander.class)
-  private List<GeoPosition> positions;
-
-  /**
-   * The profile to use for routing.
-   */
-  @Param(value = "profile")
-  private String profile;
-
-  /**
-   * The alternative routing engine to use for the request.
-   */
-  @Param(value = "alternativeidx", expander = BRouterAlternativeModeExpander.class)
-  private AlternativeMode alternativeMode = AlternativeMode.DEFAULT;
-
-  /**
-   * The format to return the data in.
-   */
-  @Param(value = "format", expander = BRouterOutputFormatExpander.class)
-  private OutputFormat outputFormat = OutputFormat.GEOJSON;
-
-  /**
-   * A geo position.
-   *
-   * @param latitude  the latitude of the position.
-   * @param longitude the longitude of the position.
-   */
-  public record GeoPosition(double latitude, double longitude) {
-
-  }
+/**
+ * A request to calculate the route along the given waypoints.
+ *
+ * @param positions       the positions of the waypoints on the route.
+ * @param profile         the profile to use for routing.
+ * @param alternativeMode the alternative routing mode to use.
+ * @param outputFormat    the format to return the data in.
+ */
+public record BRouterRouteRequest(
+  @NonNull List<GeoPosition> positions,
+  @NonNull String profile,
+  @NonNull AlternativeMode alternativeMode,
+  @NonNull OutputFormat outputFormat
+) {
 
   /**
    * The output format of the routing data.
@@ -94,7 +62,7 @@ public final class BRouterRouteRequest {
   }
 
   /**
-   * Which alternative routing mode to use.
+   * Which alternative routing mode to use. The ordinal of the mode is the alternative index sent to BRouter.
    */
   public enum AlternativeMode {
 
@@ -114,5 +82,15 @@ public final class BRouterRouteRequest {
      * Third alternative routing engine.
      */
     THIRD_ALTERNATIVE,
+  }
+
+  /**
+   * A geo position.
+   *
+   * @param latitude  the latitude of the position.
+   * @param longitude the longitude of the position.
+   */
+  public record GeoPosition(double latitude, double longitude) {
+
   }
 }

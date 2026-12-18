@@ -1,0 +1,73 @@
+{
+  "result": true,
+  "data": [
+    {
+      "Name": "Baby",
+      "Prefix": "Ba",
+      "DifficultyLevel": 2,
+      "Latititude": 51.538282,
+      "Longitude": 19.717187,
+      "MainImageURL": "https://api.simrail.eu:8083/Thumbnails/Stations/ba1m.jpg",
+      "AdditionalImage1URL": "https://api.simrail.eu:8083/Thumbnails/Stations/ba2.jpg",
+      "AdditionalImage2URL": "https://api.simrail.eu:8083/Thumbnails/Stations/ba3.jpg",
+      "DispatchedBy": [],
+      "id": "6978e5ce5a2d792511278eeb"
+    },
+    {
+      "Name": "Będzin",
+      "Prefix": "B",
+      "DifficultyLevel": 0,
+      "Latititude": 50.30997848510742,
+      "Longitude": 19.141355514526367,
+      "MainImageURL": "https://api.simrail.eu:8083/Thumbnails/Stations/b1m.jpg",
+      "AdditionalImage1URL": "https://api.simrail.eu:8083/Thumbnails/Stations/b2.jpg",
+      "AdditionalImage2URL": "https://api.simrail.eu:8083/Thumbnails/Stations/b3.jpg",
+      "DispatchedBy": [],
+      "id": "6408789673983b991bbfcee3"
+    },
+    {
+      "Name": "Bełchów",
+      "Prefix": "Be",
+      "DifficultyLevel": 2,
+      "Latititude": 52.02604608029528,
+      "Longitude": 20.03349434362785,
+      "MainImageURL": "https://api.simrail.eu:8083/Thumbnails/Stations/be1m.jpg",
+      "AdditionalImage1URL": "https://api.simrail.eu:8083/Thumbnails/Stations/be2.jpg",
+      "AdditionalImage2URL": "https://api.simrail.eu:8083/Thumbnails/Stations/be3.jpg",
+      "DispatchedBy": [],
+      "id": "69afffd6bfdac65a96400f0d"
+    },
+    {
+      "Name": "Bukowno",
+      "Prefix": "Bo",
+      "DifficultyLevel": 2,
+      "Latititude": 50.26411437988281,
+      "Longitude": 19.452882766723633,
+      "MainImageURL": "https://api.simrail.eu:8083/Thumbnails/Stations/bo1m.jpg",
+      "AdditionalImage1URL": "https://api.simrail.eu:8083/Thumbnails/Stations/bo2.jpg",
+      "AdditionalImage2URL": "https://api.simrail.eu:8083/Thumbnails/Stations/bo3.jpg",
+      "DispatchedBy": [],
+      "id": "660679eb6a5a9b314b232f6b"
+    },
+    {
+      "Name": "Dąbrowa Górnicza",
+      "Prefix": "DG",
+      "DifficultyLevel": 1,
+      "Latititude": 50.32981872558594,
+      "Longitude": 19.18648910522461,
+      "MainImageURL": "https://api.simrail.eu:8083/Thumbnails/Stations/dg1m.jpg",
+      "AdditionalImage1URL": "https://api.simrail.eu:8083/Thumbnails/Stations/dg2.jpg",
+      "AdditionalImage2URL": "https://api.simrail.eu:8083/Thumbnails/Stations/dg3.jpg",
+      "DispatchedBy": [
+        {
+          "ServerCode": "de1",
+          "SteamId": "76561198056123800",
+          "XboxId": null
+        }
+      ],
+      "id": "6408760173983b991bbfcedb"
+    }
+  ],
+  "count": 5,
+  "description": "Ok"
+}

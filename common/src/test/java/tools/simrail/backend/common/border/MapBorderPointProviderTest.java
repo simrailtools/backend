@@ -25,10 +25,13 @@
 package tools.simrail.backend.common.border;
 
 import java.io.IOException;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.Set;
-import org.junit.jupiter.api.Assertions;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -43,7 +46,7 @@ import tools.simrail.backend.common.point.SimRailPointProvider;
   MapBorderPointProvider.class,
   JacksonAutoConfiguration.class,
 })
-public final class MapBorderPointProviderTest {
+class MapBorderPointProviderTest {
 
   @Autowired
   private SimRailPointProvider pointProvider;
@@ -54,43 +57,38 @@ public final class MapBorderPointProviderTest {
 
   @Test
   void testAllBorderPointsWereLoaded() {
-    var borderPoints = this.borderPointProvider.borderPointsByName;
-    Assertions.assertEquals(61, borderPoints.size());
+    Assertions.assertThat(this.borderPointProvider.borderPointsByName).hasSize(67);
   }
 
   @Test
-  void testBorderPointIdsAreUnique() throws IOException {
-    var jsonMapper = new JsonMapper();
-    var seenPointNames = new HashSet<String>();
+  void testBorderPointNamesAreUnique() throws IOException {
+    var pointNames = new ArrayList<String>();
     try (var stream = this.borderPointsResource.getInputStream()) {
-      var borderPoints = jsonMapper.readTree(stream);
+      var borderPoints = JsonMapper.shared().readTree(stream);
       for (var borderPoint : borderPoints) {
-        var pointNames = borderPoint.get("point_names");
-        for (var pointNameNode : pointNames) {
-          var pointName = pointNameNode.asString();
-          if (!seenPointNames.add(pointName)) {
-            Assertions.fail("Duplicate border point name: " + pointName);
-          }
-        }
+        borderPoint.get("point_names").forEach(pointName -> pointNames.add(pointName.asString()));
       }
     }
+
+    Assertions.assertThat(pointNames).doesNotHaveDuplicates();
   }
 
   @Test
   void testAllBorderPointsAreMappedUniquely() {
-    var borderPoints = this.borderPointProvider.borderPointsByName.keySet();
-    for (var borderPoint : borderPoints) {
-      this.pointProvider.findPointByName(borderPoint).ifPresent(point -> {
-        for (String pointName : point.getPointNames()) {
-          Assertions.assertTrue(this.borderPointProvider.isMapBorderPoint(pointName), pointName);
+    for (var borderPointName : this.borderPointProvider.borderPointsByName.keySet()) {
+      this.pointProvider.findPointByName(borderPointName).ifPresent(point -> {
+        for (var pointName : point.pointNames()) {
+          Assertions.assertThat(this.borderPointProvider.isMapBorderPoint(pointName)).as(pointName).isTrue();
         }
       });
     }
   }
 
-  @Test
-  void testAllTimetableEntriesHaveBorderPoints() {
-    var trainRuns = TimetableHolder.getDefaultServerTimetable();
+  @Tag("live")
+  @ParameterizedTest
+  @MethodSource("tools.simrail.backend.common.TimetableHolder#liveTestServerCodes")
+  void testAllTimetableEntriesHaveBorderPoints(String serverCode) {
+    var trainRuns = TimetableHolder.getServerTimetable(serverCode);
     var ignoredLastPoints = Set.of(
       "Staszic" // dunno how a train can end here /shrug
     );
@@ -113,7 +111,7 @@ public final class MapBorderPointProviderTest {
 
         // check that the next point actually matches, otherwise continue (next point only matters for the start point)
         if (start == null) {
-          var requiredNext = borderPoint.getRequiredNextPoints();
+          var requiredNext = borderPoint.requiredNextPoints();
           if (requiredNext != null) {
             var nextEntry = timetable.get(index + 1);
             if (nextEntry == null || !requiredNext.contains(nextEntry.get("nameOfPoint").asString())) {
@@ -130,17 +128,16 @@ public final class MapBorderPointProviderTest {
         }
       }
 
-      // a start point and a different end point must be present
-      Assertions.assertNotNull(start, trainRunId);
+      // a start point must be present
+      Assertions.assertThat(start).as(trainRunId).isNotNull();
 
       // an end point must be present, unless the end is a known last point in the timetable anyway
       var lastTimetableEntry = timetable.get(timetable.size() - 1);
       var lastPointName = lastTimetableEntry.get("nameOfPoint").asString();
       if (ignoredLastPoints.contains(lastPointName)) {
-        Assertions.assertFalse(start.getPointNames().contains(lastPointName), trainRunId);
+        Assertions.assertThat(start.pointNames()).as(trainRunId).doesNotContain(lastPointName);
       } else {
-        Assertions.assertNotNull(end, trainRunId);
-        Assertions.assertNotEquals(start, end, trainRunId);
+        Assertions.assertThat(end).as(trainRunId).isNotNull().isNotEqualTo(start);
       }
     }
   }

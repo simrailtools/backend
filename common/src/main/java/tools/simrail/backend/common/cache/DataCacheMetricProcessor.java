@@ -52,9 +52,9 @@ final class DataCacheMetricProcessor implements ApplicationListener<ApplicationR
   public void onApplicationEvent(@NonNull ApplicationReadyEvent event) {
     var caches = event.getApplicationContext().getBeansOfType(DataCache.class);
     for (var dataCache : caches.values()) {
-      Gauge.builder("data_cache_size_total", dataCache, DataCache::getLocalCacheSize)
+      Gauge.builder("data_cache_size", dataCache, DataCache::getLocalCacheSize)
         .tag("cache_name", dataCache.getName())
-        .description("The total size of the data cache")
+        .description("The size of the data cache")
         .register(this.meterRegistry);
     }
   }
