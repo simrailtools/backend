@@ -206,8 +206,7 @@
     <module name="FallThrough"/>
     <module name="IllegalCatch">
       <property name="illegalClassNames"
-        value="java.lang.RuntimeException,
-                       java.lang.NullPointerException"/>
+        value="java.lang.Throwable, java.lang.Error, java.lang.NullPointerException"/>
     </module>
     <module name="IllegalInstantiation">
       <property name="classes" value="java.lang.StringBuffer"/>
