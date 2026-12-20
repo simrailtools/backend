@@ -41,6 +41,7 @@ ENTRYPOINT ["java", \
  "-Duser.timezone=UTC", \
  "-Dspring.profiles.active=common,prd", \
  "-Xms512M", \
+ "-Xmx512M", \
  "-XX:+ExitOnOutOfMemoryError", \
  "-XX:+UseCompactObjectHeaders", \
  "--enable-preview", \
