@@ -2096,7 +2096,7 @@
     "name": "Tunel",
     "id": "acf6a575-e477-4ecd-b898-9c11adb607ee",
     "prefix": "Tl",
-    "max_speed": 100,
+    "max_speed": 110,
     "stop_place": false,
     "names": [
       "Tunel",
@@ -3050,7 +3050,7 @@
     "name": "Podlesie",
     "id": "a571f78b-331d-4b5b-a1d4-1385b0a619ea",
     "prefix": null,
-    "max_speed": 130,
+    "max_speed": 80,
     "stop_place": true,
     "names": [
       "Podlesie"
@@ -3088,7 +3088,7 @@
     "name": "Julianka",
     "id": "5094bd93-b714-441c-bf58-18f703a9fb34",
     "prefix": null,
-    "max_speed": 120,
+    "max_speed": 80,
     "stop_place": false,
     "names": [
       "Julianka"
@@ -3164,7 +3164,7 @@
     "name": "Turów",
     "id": "45b0111c-3ea2-4249-9c27-d0c132388a8d",
     "prefix": null,
-    "max_speed": 110,
+    "max_speed": 80,
     "stop_place": false,
     "names": [
       "Turów"
