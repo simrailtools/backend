@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  data:
+    redis:
+      url: 'redis://stb:stb_very_secu1e_passw0rd@127.0.0.1:51801'
   datasource:
     username: stb
     password: stb_very_secu1e_passw0rd
@@ -13,8 +16,6 @@ spring:
 sit:
   nats:
     url: 'nats://stb:stb_very_secu1e_passw0rd@127.0.0.1:51802'
-  valkey:
-    url: 'redis://stb:stb_very_secu1e_passw0rd@127.0.0.1:51801'
 
 management:
   endpoints:

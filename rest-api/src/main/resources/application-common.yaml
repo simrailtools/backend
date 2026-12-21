@@ -10,7 +10,7 @@ logging:
 
 server:
   # address gets configured in IPv4AddressWebServerCustomizer
-  port: ${PORT:8080}
+  port: 8080
   http2:
     enabled: true
   tomcat:
@@ -35,10 +35,6 @@ spring:
       minimum-idle: 1
       maximum-pool-size: 20
       connection-timeout: 5000
-  data:
-    redis:
-      url: ${sit.valkey.url}
-      database: ${sit.valkey.db-index:0}
   mvc:
     problemdetails:
       enabled: true

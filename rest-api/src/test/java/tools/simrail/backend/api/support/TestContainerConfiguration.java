@@ -69,7 +69,7 @@ public class TestContainerConfiguration {
       registry.add("sit.nats.url", () -> "nats://%s:%d".formatted(
         natsContainer.getHost(),
         natsContainer.getMappedPort(NATS_PORT)));
-      registry.add("sit.valkey.url", () -> "redis://%s:%d".formatted(
+      registry.add("spring.data.redis.url", () -> "redis://%s:%d".formatted(
         valkeyContainer.getHost(),
         valkeyContainer.getMappedPort(VALKEY_PORT)));
     };

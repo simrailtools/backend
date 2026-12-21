@@ -10,7 +10,7 @@ logging:
 
 server:
   # address gets configured in IPv4AddressWebServerCustomizer
-  port: ${PORT:8080}
+  port: 8080
   http2:
     enabled: true
   tomcat:
@@ -29,10 +29,6 @@ spring:
     sql-dialect: postgres
   flyway:
     enabled: true
-  data:
-    redis:
-      url: ${sit.valkey.url}
-      database: ${sit.valkey.db-index:0}
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
