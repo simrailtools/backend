@@ -1,4 +1,4 @@
-name: Deploy
+name: Publish
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
         description: Data-Collector
 
 concurrency:
-  group: deploy
+  group: publish
   cancel-in-progress: false
 
 permissions:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    name: Prepare Deployment
+    name: Prepare Publish
     outputs:
       apps: ${{ steps.select.outputs.apps }}
       version: ${{ steps.version.outputs.version }}
@@ -36,17 +36,17 @@ jobs:
           RUN="$(( $(git ls-remote --tags origin "refs/tags/${DATE}.*" | wc -l) + 1 ))"
           echo "version=${DATE}.${RUN}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Select apps to deploy
+      - name: Select apps to publish
         id: select
         env:
-          DEPLOY_API: ${{ inputs.api }}
-          DEPLOY_COLLECTOR: ${{ inputs.collector }}
+          PUBLISH_API: ${{ inputs.api }}
+          PUBLISH_COLLECTOR: ${{ inputs.collector }}
         run: |
           apps='[]'
-          if [ "$DEPLOY_API" = "true" ]; then
+          if [ "$PUBLISH_API" = "true" ]; then
             apps=$(jq -c '. + [{"name": "Rest API", "module": "rest-api", "image_name": "sit-api"}]' <<< "$apps")
           fi
-          if [ "$DEPLOY_COLLECTOR" = "true" ]; then
+          if [ "$PUBLISH_COLLECTOR" = "true" ]; then
             apps=$(jq -c '. + [{"name": "Data Collector", "module": "info-collector", "image_name": "sit-info-collector"}]' <<< "$apps")
           fi
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
