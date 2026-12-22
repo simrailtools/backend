@@ -111,8 +111,8 @@ jobs:
       - name: Cleanup old images from GHCR
         uses: snok/container-retention-policy@v3.1.0
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           account: ${{ github.repository_owner }}
-          token: ${{ secrets.GHCR_CLEANUP_PAT }}
           cut-off: 60s
           keep-n-most-recent: 3
           image-tags: "!latest"
