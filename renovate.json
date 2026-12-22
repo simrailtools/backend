@@ -33,7 +33,8 @@
       "enabled": false
     }
   ],
-  "prHourlyLimit": 10,
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
   "rebaseWhen": "conflicted",
   "rebaseLabel": "s: rebase",
   "stopUpdatingLabel": "s: stop updates",
