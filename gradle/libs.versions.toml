@@ -16,7 +16,7 @@ mapstruct = "1.6.3"
 resilience4j = "2.4.0"
 
 # testing
-wiremockSpringBoot = "4.4.5"
+wiremockSpringBoot = "4.4.7"
 
 [libraries]
 # convention plugin dependencies
