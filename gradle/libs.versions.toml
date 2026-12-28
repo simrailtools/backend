@@ -6,7 +6,7 @@ spotless = "8.12.0"
 springBoot = "4.2.1"
 protobufPlugin = "0.10.1"
 downloadTask = "5.7.0"
-checkstyleTools = "14.5.0"
+checkstyleTools = "14.6.0"
 openApiGenerator = "7.28.0"
 
 # direct dependencies
