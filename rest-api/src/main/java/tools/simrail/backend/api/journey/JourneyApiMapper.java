@@ -117,7 +117,7 @@ public interface JourneyApiMapper {
   /**
    * Maps the given signal information to the api model.
    */
-  @Mapping(target = "id", source = "name")
+  @Mapping(target = "id", expression = "java(signal.getName())")
   @Mapping(target = "maxSpeed", source = "maxSpeedKmh")
   @Mapping(target = "distance", source = "distanceMeters")
   @NonNull JourneySignal toSignal(EventBusProto.@NonNull SignalInfo signal);
