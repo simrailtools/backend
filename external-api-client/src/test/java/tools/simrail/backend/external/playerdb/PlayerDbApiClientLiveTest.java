@@ -25,6 +25,7 @@
 package tools.simrail.backend.external.playerdb;
 
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.simrail.backend.external.playerdb.model.PlayerDbResponseWrapper;
@@ -50,6 +51,7 @@ class PlayerDbApiClientLiveTest extends LiveApiClientTest {
   @Test
   void xboxPlayer() {
     var response = this.client.getXboxPlayer("2535457121968519");
+    Assumptions.assumeFalse(PlayerDbResponseWrapper.RESPONSE_CODE_XBOX_API_RATELIMIT.equals(response.code()));
     Assertions.assertThat(response.code()).isEqualTo(PlayerDbResponseWrapper.RESPONSE_CODE_SUCCESS);
 
     var player = response.data().player();
@@ -72,6 +74,7 @@ class PlayerDbApiClientLiveTest extends LiveApiClientTest {
   @Test
   void invalidXboxId() {
     var response = this.client.getXboxPlayer("2535467890123456");
+    Assumptions.assumeFalse(PlayerDbResponseWrapper.RESPONSE_CODE_XBOX_API_RATELIMIT.equals(response.code()));
     Assertions.assertThat(response.code()).isEqualTo(PlayerDbResponseWrapper.RESPONSE_CODE_XBOX_NOT_FOUND);
     Assertions.assertThat(response.data()).isNotNull();
     Assertions.assertThat(response.data().player()).isNull();
